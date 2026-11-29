@@ -207,3 +207,8 @@ button.fitbtn:hover { opacity: 1; }
 button.fitbtn.on { border-color: var(--accent, #7c5cff); opacity: 1; box-shadow: 0 0 0 1px var(--accent, #7c5cff) inset; }
 .fitpanel { margin: 2px 0 10px 12px; padding: 6px 8px; border-left: 2px solid var(--line); }
 .fitpanel .btn { margin-top: 4px; }
+
+/* sliders with a default: ↺ at the end of the row (only shown while changed) */
+.row.slide { grid-template-columns: 82px 1fr auto 18px; }
+.row button.rst { width: 18px; height: 18px; padding: 0; border: none; background: none; color: var(--accent); cursor: pointer; font-size: 14px; line-height: 1; visibility: hidden; }
+.row button.rst:hover { color: var(--text); }

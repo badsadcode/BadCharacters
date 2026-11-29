@@ -76,22 +76,30 @@ export function initAttachPanel(listEl: HTMLElement, addBtn: HTMLElement, fileIn
 
   const range = (parent: HTMLElement, label: string, min: number, max: number, step: number, get: () => number, set: (v: number) => void, a: Attachment, fmt: (v: number) => string) => {
     const row = document.createElement('div');
-    row.className = 'row';
-    row.innerHTML = `<label>${label}</label><input type="range" min="${min}" max="${max}" step="${step}" value="${get()}"><output>${fmt(get())}</output>`;
+    row.className = 'row slide';
+    row.innerHTML = `<label>${label}</label><input type="range" min="${min}" max="${max}" step="${step}" value="${get()}"><output>${fmt(get())}</output><button class="rst" title="Back to the default (or double-click the slider)">↺</button>`;
     const inp = row.querySelector('input')!;
     const out = row.querySelector('output')!;
+    const rst = row.querySelector<HTMLButtonElement>('button.rst')!;
+    const def = label === 'Size' ? 1 : 0;
+    const mark = () => (rst.style.visibility = Math.abs(get() - def) > step / 2 ? 'visible' : 'hidden');
+    mark();
     inp.addEventListener('input', () => {
       set(Number(inp.value));
       out.textContent = fmt(Number(inp.value));
+      mark();
       live(a);
     });
     inp.addEventListener('change', rebuildSoon);
-    // double-click: back to zero (or 1 for size)
-    row.querySelector('label')!.addEventListener('dblclick', () => {
-      set(label === 'Size' ? 1 : 0);
+    // ↺, or double-click the label or the slider: back to zero (or 1 for size)
+    const reset = () => {
+      set(def);
       render();
       rebuildSoon();
-    });
+    };
+    rst.addEventListener('click', reset);
+    row.querySelector('label')!.addEventListener('dblclick', reset);
+    inp.addEventListener('dblclick', reset);
     parent.appendChild(row);
   };
 

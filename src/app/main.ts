@@ -501,23 +501,48 @@ function changed(frame = false) {
   });
 }
 
-function slider(parent: HTMLElement, label: string, min: number, max: number, step: number, get: () => number, set: (v: number) => void, fmt = (v: number) => v.toFixed(2)) {
+/**
+ * A labelled slider. With `def` (the default value), a ↺ button at the end of the row brings it
+ * back; it only shows while the value differs. Double-clicking the label or the slider does the same.
+ */
+function slider(parent: HTMLElement, label: string, min: number, max: number, step: number, get: () => number, set: (v: number) => void, fmt = (v: number) => v.toFixed(2), def?: () => number) {
   const row = document.createElement('div');
-  row.className = 'row';
-  row.innerHTML = `<label>${label}</label><input type="range" min="${min}" max="${max}" step="${step}"><output></output>`;
+  row.className = def ? 'row slide' : 'row';
+  row.innerHTML = `<label>${label}</label><input type="range" min="${min}" max="${max}" step="${step}"><output></output>${def ? '<button class="rst" title="Back to the default (or double-click the slider)">↺</button>' : ''}`;
   const inp = row.querySelector('input')!;
   const out = row.querySelector('output')!;
+  const rst = row.querySelector<HTMLButtonElement>('button.rst');
+  const mark = (v: number) => rst && (rst.style.visibility = Math.abs(v - def!()) > step / 2 ? 'visible' : 'hidden');
   const sync = () => {
     inp.value = String(get());
     out.textContent = fmt(get());
+    mark(get());
   };
   inp.addEventListener('input', () => {
     set(Number(inp.value));
     out.textContent = fmt(Number(inp.value));
+    mark(Number(inp.value));
     changed();
   });
+  if (def) {
+    const reset = () => {
+      set(def());
+      sync();
+      changed();
+    };
+    rst!.addEventListener('click', reset);
+    row.querySelector('label')!.addEventListener('dblclick', reset);
+    inp.addEventListener('dblclick', reset);
+  }
   parent.appendChild(row);
   return sync;
+}
+
+/** the values a body (or creature) had when it was rolled or loaded: what the ↺ buttons go back to */
+const rolled = new WeakMap<object, Record<string, unknown>>();
+function rolledOf<T extends object>(o: T): T {
+  if (!rolled.has(o)) rolled.set(o, structuredClone(o) as Record<string, unknown>);
+  return rolled.get(o) as T;
 }
 
 function select(parent: HTMLElement, label: string, opts: [string, string][], get: () => string, set: (v: string) => void, extra?: HTMLElement) {
@@ -688,7 +713,7 @@ function buildUI() {
       }
     }
     syncers.push(
-      slider(shp, label, -1, 1, 0.01, () => recipe.body.shape?.[key] ?? 0, (v) => (recipe.body.shape = { ...(recipe.body.shape ?? {}), [key]: v }), (v) => (v > 0 ? '+' : '') + v.toFixed(2)),
+      slider(shp, label, -1, 1, 0.01, () => recipe.body.shape?.[key] ?? 0, (v) => (recipe.body.shape = { ...(recipe.body.shape ?? {}), [key]: v }), (v) => (v > 0 ? '+' : '') + v.toFixed(2), () => 0),
     );
   }
   $('btn-shape-reset').addEventListener('click', (e) => {
@@ -731,13 +756,13 @@ function buildUI() {
   const bs = $('body-sliders');
   const B = recipe.body;
   void B;
-  syncers.push(slider(bs, 'Height', 0.6, 2.4, 0.01, () => recipe.body.height, (v) => (recipe.body.height = v), (v) => `${v.toFixed(2)} m`));
-  syncers.push(slider(bs, 'Build ♂…♀', 0, 1, 0.01, () => recipe.body.gender, (v) => (recipe.body.gender = v)));
-  syncers.push(slider(bs, 'Muscle', 0, 1, 0.01, () => recipe.body.muscle, (v) => (recipe.body.muscle = v)));
-  syncers.push(slider(bs, 'Fat', 0, 1, 0.01, () => recipe.body.fat, (v) => (recipe.body.fat = v)));
-  syncers.push(slider(bs, 'Head size', 0.75, 1.35, 0.01, () => recipe.body.headScale, (v) => (recipe.body.headScale = v)));
-  syncers.push(slider(bs, 'Leg length', -1, 1, 0.01, () => recipe.body.legLength, (v) => (recipe.body.legLength = v)));
-  syncers.push(slider(bs, 'Roundness', 0, 1, 0.01, () => recipe.body.roundness, (v) => (recipe.body.roundness = v)));
+  syncers.push(slider(bs, 'Height', 0.6, 2.4, 0.01, () => recipe.body.height, (v) => (recipe.body.height = v), (v) => `${v.toFixed(2)} m`, () => rolledOf(recipe.body).height));
+  syncers.push(slider(bs, 'Build ♂…♀', 0, 1, 0.01, () => recipe.body.gender, (v) => (recipe.body.gender = v), undefined, () => rolledOf(recipe.body).gender));
+  syncers.push(slider(bs, 'Muscle', 0, 1, 0.01, () => recipe.body.muscle, (v) => (recipe.body.muscle = v), undefined, () => rolledOf(recipe.body).muscle));
+  syncers.push(slider(bs, 'Fat', 0, 1, 0.01, () => recipe.body.fat, (v) => (recipe.body.fat = v), undefined, () => rolledOf(recipe.body).fat));
+  syncers.push(slider(bs, 'Head size', 0.75, 1.35, 0.01, () => recipe.body.headScale, (v) => (recipe.body.headScale = v), undefined, () => rolledOf(recipe.body).headScale));
+  syncers.push(slider(bs, 'Leg length', -1, 1, 0.01, () => recipe.body.legLength, (v) => (recipe.body.legLength = v), undefined, () => rolledOf(recipe.body).legLength));
+  syncers.push(slider(bs, 'Roundness', 0, 1, 0.01, () => recipe.body.roundness, (v) => (recipe.body.roundness = v), undefined, () => rolledOf(recipe.body).roundness));
   const sk = $('skins');
   const allSkins = [...SKIN_TONES, ...(THEMES.zombie.skins ?? []).slice(0, 2), '#7ab0d6', '#c98fd6'];
   for (const s of allSkins) {
@@ -815,7 +840,7 @@ function buildUI() {
         slider(panel, k.label, k.min, k.max, k.step, () => fitOf()[k.key] ?? k.def, (v) => {
             recipe.outfit[slot].fit = { ...fitOf(), [k.key]: v };
             fitBtn.classList.toggle('on', !isDefaultFit(recipe.outfit[slot].fit));
-          }, (v) => `${k.unit === 'cm' ? v.toFixed(1) : v.toFixed(0)} ${k.unit}`),
+          }, (v) => `${k.unit === 'cm' ? v.toFixed(1) : v.toFixed(0)} ${k.unit}`, () => k.def),
       );
     }
     const reset = document.createElement('button');
@@ -1087,7 +1112,18 @@ function buildUI() {
   }
   const cs = $('c-sliders');
   const cSlider = (label: string, min: number, max: number, step: number, get: () => number, set: (v: number) => void, fmt?: (v: number) => string) => {
-    const sync = slider(cs, label, min, max, step, get, set, fmt);
+    // ↺ goes back to the value the creature was rolled with
+    const def = () => {
+      const now = get();
+      const snap = rolledOf(creature);
+      const keep = creature;
+      // read the same field on the snapshot: swap it in for a moment
+      creature = snap;
+      const v = get();
+      creature = keep;
+      return Number.isFinite(v) ? v : now;
+    };
+    const sync = slider(cs, label, min, max, step, get, set, fmt, def);
     creatureSyncers.push(sync);
   };
   cSlider('Length', 0.3, 80, 0.1, () => creature.length, (v) => (creature.length = v), (v) => `${v.toFixed(1)} m`);
@@ -1232,6 +1268,13 @@ function renderMorphs() {
       const v = Number((e.target as HTMLInputElement).value);
       a.meshes.forEach((m) => m.morphTargetInfluences && (m.morphTargetInfluences[idx] = v));
     });
+    // double-click: back to 0
+    l.addEventListener('dblclick', () => {
+      const inp = l.querySelector('input')!;
+      inp.value = '0';
+      inp.dispatchEvent(new Event('input'));
+    });
+    l.title = 'Double-click to reset';
     box.appendChild(l);
   }
 }
