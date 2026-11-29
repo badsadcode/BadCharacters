@@ -136,6 +136,8 @@ describe('animation', () => {
       'Idle', 'Walk', 'Run', 'Jump', 'Wave', 'Punch', 'Crouch', 'CrouchWalk', 'ClimbUp', 'ClimbDown', 'ClimbLeft', 'ClimbRight',
       'LadderUp', 'LadderDown', 'Swim', 'Craft', 'BowShoot', 'CrossbowShoot', 'RifleAim', 'RifleReady', 'ZombieWalk',
       'Sprint', 'Vault', 'ClimbOver', 'Slide', 'Float', 'Dive', 'SwimUnderwater', 'RockClimbUp', 'RockClimbDown', 'RockClimbLeft', 'RockClimbRight',
+      'WalkOld', 'WalkTired', 'WalkInjured', 'WalkSneak', 'WalkDrunk', 'WalkConfident', 'WalkHeavy', 'WalkScared', 'WalkHappy', 'WalkSad',
+      'IdleOld', 'IdleTired', 'IdleNervous', 'IdleConfident', 'IdleDrunk', 'IdleSad',
       'Crawl', 'CrawlProne', 'CarryBagIdle', 'CarryBagWalk', 'CarryDuffleIdle', 'CarryDuffleWalk', 'CarryBoxIdle', 'CarryBoxWalk', 'OpenDoor', 'CloseDoor',
       'PunchLeftHigh', 'PunchLeftMid', 'PunchLeftLow', 'PunchRightHigh', 'PunchRightMid', 'PunchRightLow',
       'KickLeftHigh', 'KickLeftMid', 'KickLeftLow', 'KickRightHigh', 'KickRightMid', 'KickRightLow',

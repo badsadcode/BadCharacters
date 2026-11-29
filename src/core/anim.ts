@@ -8,6 +8,7 @@
  *   spine: qx(+a) leans forward, qy twists, qz tilts sideways
  *   arms:  see armPose()
  */
+import { moodClips } from './moods';
 import { cross, DEG, lerp, norm, qAxis, qChain, qFromTo, qMul, qRotate, qx, qy, qz, QI, Quat, V3 } from './math';
 import type { Skeleton } from './skeleton';
 
@@ -753,7 +754,7 @@ export function buildClips(sk: Skeleton, opts: ClipOptions = {}): Clip[] {
     },
   };
 
-  const extra = [crouch, crouchWalk, climbUp, climbDown, climbLeft, climbRight, ladderUp, ladderDown, swim, craft, bowShoot, crossbowShoot, rifleAim, rifleReady, zombieWalk, sprint, vault, climbOver, slide, float, dive, swimUnderwater, rockUp, rockDown, rockLeft, rockRight];
+  const extra = [crouch, crouchWalk, climbUp, climbDown, climbLeft, climbRight, ladderUp, ladderDown, swim, craft, bowShoot, crossbowShoot, rifleAim, rifleReady, zombieWalk, sprint, vault, climbOver, slide, float, dive, swimUnderwater, rockUp, rockDown, rockLeft, rockRight, ...moodClips({ sk, arm, leg, setArms, setLegs, hang, legLen, thighLen, shinLen, walkT, chunky })];
 
   const tpose: Clip = {
     name: 'RestPose',

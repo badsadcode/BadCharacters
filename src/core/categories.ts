@@ -23,6 +23,7 @@ export const CLIP_CATEGORIES: ClipCategory[] = [
   { id: 'boat', label: 'Boat & raft', icon: '🛶', match: /^(SweepOar|PoleRaft|DropAnchor|RaiseAnchor)/ },
   { id: 'carry', label: 'Carry & doors', icon: '📦', match: /^(Carry|OpenDoor|CloseDoor)/ },
   { id: 'everyday', label: 'Everyday', icon: '☕', match: /^(Sit|Stand|Eat|Drink|Talk|Sleep|Wave|Lean|Cross|Hands|Point|Shrug|Clap|Stretch|Yawn|Scratch|Check|Knock|Phone|Read|Listen)/ },
+  { id: 'moods', label: 'Moods', icon: '🎭', match: /^(Walk|Idle)(Old|Tired|Injured|Sneak|Drunk|Confident|Heavy|Scared|Happy|Sad|Nervous)$/ },
   { id: 'move', label: 'Locomotion', icon: '🏃', match: /^(Idle|RestPose|Walk|Run|Sprint|Jump|Crouch|Slide|Crawl|Zombie|Strafe|Turn)/ },
   { id: 'gun', label: 'Gun parts', icon: '⚙️', match: /^Weapon_/ },
   { id: 'other', label: 'Other', icon: '✨', match: /./ },

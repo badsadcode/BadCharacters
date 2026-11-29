@@ -185,6 +185,8 @@ Your own models can also be attached in the studio and exported with the charact
 | `RaiseAnchor` | ✅ | hauling the anchor rope up hand over hand, rope coming up over the edge in front |
 | `ClimbOutOfWater` | ❌ | treading water at a deck edge → hands on deck, press up, knee up, stand. Origin = the feet at the start; ends standing `travel` away, on the deck |
 | `CarryLantern`, `CarryLanternWalk` | ✅ | a lantern held up by its bail in the left hand, out in front at shoulder height (also an upper-body layer) |
+| `WalkOld`, `WalkTired`, `WalkInjured`, `WalkSneak`, `WalkDrunk`, `WalkConfident`, `WalkHeavy`, `WalkScared`, `WalkHappy`, `WalkSad` | ✅ | **walk moods**: the character's own walk with a personality on top (stooped and shuffling, head down, a limp on the right leg, crouched and looking around, weaving, chest out and swaggering, rolling and wide, hunched and quick, bouncy, slow and droopy). In place; `extras.props.speedScale` = how fast it walks compared to `Walk` (move the character that much slower / faster) |
+| `IdleOld`, `IdleTired`, `IdleNervous`, `IdleConfident`, `IdleDrunk`, `IdleSad` | ✅ | idles to match the moods |
 | `RestPose` | ✅ | the bind pose |
 
 **Arm / leg spread** (Body shape → Arm spread, Leg spread, or ↔ Auto-fit): wide bodies would have
