@@ -73,6 +73,34 @@ the character and export in the same GLB. See [docs/ATTACH.md](docs/ATTACH.md).
 Feet, Head, Hair, Prop…), sharing one skeleton, with the body kept whole underneath: hide or swap
 them in your game for equipment and inventories.
 
+## LODs
+
+**Export settings → LODs** adds two lower-detail versions of the whole character on the same
+skeleton: `Name_LOD0` (full), `Name_LOD1` (about 60% of the triangles) and `Name_LOD2` (about 40%,
+small details such as buttons and claws dropped). Unity builds a LOD group from those names on
+import; in Godot, use them as visibility ranges.
+
+## Batch generation (command line)
+
+```bash
+npm run cli -- batch --count 50 --faction vc --styles realistic,stocky --clips Idle,Walk,RifleReady,RifleRun --lods --out out/vc
+```
+
+Writes one `.glb` per character plus a `manifest.json` (name, seed, style, race, faction role,
+weapon, triangles, size). Same command, same seed → the same characters. Options:
+
+| Option | Meaning |
+|---|---|
+| `--count 20`, `--seed 1` | how many, and the first seed (member *i* uses seed + i·101) |
+| `--out out/batch` | output folder |
+| `--style` / `--styles a,b` | one style, or a mix picked per member |
+| `--race` / `--races a,b` | one race, or a mix (`human,orc,skeleton`…) |
+| `--theme casual` | the look to roll from (without a faction) |
+| `--faction vc`, `--faction-file my.badfaction.json`, `--role rifleman` | a built-in or your own faction; every role turns up once before the rest are rolled; `--role` forces one |
+| `--clips Idle,Walk` / `--categories move,weapons` / `--no-anims` | which animations go in |
+| `--layers`, `--morphs`, `--split`, `--lods`, `--embed-weapon` | upper-body layers, Fat/Muscle shape keys, separate clothes, LODs, the faction's gun in the file |
+| `--detail low\|medium\|high`, `--pose T\|A`, `--flat`, `--recipes` | mesh detail, rest pose, faceted shading, also write each `.badchar.json` |
+
 ## Exporting a selection of animations
 
 One `.glb` holds every clip you tick under **Export settings → Animations** (all by default). In

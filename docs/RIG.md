@@ -119,6 +119,13 @@ together. The body underneath is kept **whole** (no hidden-surface culling), so 
 helmet node or swap the boots for another character's and nothing is missing underneath. Costs some
 extra triangles.
 
+### LODs (Export settings → LODs)
+
+Two more skinned meshes on the same skin: `Name_LOD1` (fewer sides, coarser rings, ~60% triangles)
+and `Name_LOD2` (4 sides, much coarser, small parts dropped, ~40%). The full mesh is then named
+`Name_LOD0`. Each LOD node's `extras.badcharacters.lod` (and `triangles`) says which it is. LODs carry
+no shape keys and are never split into separate clothes.
+
 ## Animation clips
 
 | Clip | Loop | Notes |

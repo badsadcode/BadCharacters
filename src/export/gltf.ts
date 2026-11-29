@@ -278,12 +278,36 @@ export function buildGltf(ch: Exportable, opts: GltfOptions = {}): { json: any; 
   for (const b of sk.bones) ibm.push(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, r6(-b.world[0]), r6(-b.world[1]), r6(-b.world[2]), 1);
   json.skins.push({ name: 'Humanoid', skeleton: 0, joints: sk.bones.map((_, i) => i), inverseBindMatrices: bb.f32(ibm, 'MAT4') });
   // skinned mesh nodes live at the scene root: their own transform is ignored per spec; all share one skin
+  // with LODs, the full mesh is LOD0 (Unity's importer builds a LOD group from the _LOD0/_LOD1/_LOD2 names)
+  const lods = !isCreature ? (ch as Character).lods : undefined;
+  const lodTag = lods?.length ? '_LOD0' : '';
   order.forEach((g, i) => {
     const node = json.nodes.length;
     const nm = !g ? baseName : g === 'body' ? `${baseName}_Body` : `${baseName}_${g[0].toUpperCase()}${g.slice(1)}`;
-    json.nodes.push({ name: nm, mesh: meshNodes[i], skin: 0, ...(g ? { extras: { badcharacters: { garment: g } } } : {}) });
+    json.nodes.push({ name: nm + lodTag, mesh: meshNodes[i], skin: 0, ...(g || lodTag ? { extras: { badcharacters: { ...(g ? { garment: g } : {}), ...(lodTag ? { lod: 0 } : {}) } } } : {}) });
     json.scenes[0].nodes.push(node);
   });
+  for (const L of lods ?? []) {
+    const lprims = L.primitives.map((p) => {
+      const m = p.mesh;
+      const n = m.positions.length / 3;
+      return {
+        attributes: {
+          POSITION: bb.f32(m.positions, 'VEC3', ARRAY_BUFFER, true),
+          NORMAL: bb.f32(m.normals, 'VEC3', ARRAY_BUFFER),
+          TEXCOORD_0: bb.f32(m.uvs, 'VEC2', ARRAY_BUFFER),
+          JOINTS_0: bb.u8vec4(m.joints, ARRAY_BUFFER),
+          WEIGHTS_0: bb.f32(m.weights, 'VEC4', ARRAY_BUFFER),
+        },
+        indices: bb.indices(m.indices, n),
+        material: matIndex.get(p.material),
+        mode: 4,
+      };
+    });
+    json.meshes.push({ name: `${ch.recipe.name}_LOD${L.level}`, primitives: lprims });
+    json.scenes[0].nodes.push(json.nodes.length);
+    json.nodes.push({ name: `${baseName}_LOD${L.level}`, mesh: json.meshes.length - 1, skin: 0, extras: { badcharacters: { lod: L.level, triangles: L.triangles } } });
+  }
 
   // ── animations
   // a character recipe can pick which clips go in the file (all of them by default)

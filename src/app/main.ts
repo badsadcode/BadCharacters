@@ -36,7 +36,7 @@ let mode: 'characters' | 'creatures' | 'rig' = 'characters';
 let creature: CreatureRecipe = randomCreature('megalodon', 1);
 
 /** the viewer always shows hand props so you can judge the animations; export follows the recipe */
-const preview = (rc: CharacterRecipe): CharacterRecipe => ({ ...rc, mesh: { ...rc.mesh, exportProps: true, clips: undefined, upperLayers: true }, ...(rc.weapon ? { weapon: { ...rc.weapon, embed: true } } : {}) });
+const preview = (rc: CharacterRecipe): CharacterRecipe => ({ ...rc, mesh: { ...rc.mesh, exportProps: true, clips: undefined, upperLayers: true, lods: false }, ...(rc.weapon ? { weapon: { ...rc.weapon, embed: true } } : {}) });
 
 // ───────────────────────────────────────────────────────────── scene ──
 const canvas = $<HTMLCanvasElement>('canvas');
@@ -977,6 +977,8 @@ function buildUI() {
   propsIn.addEventListener('change', () => (recipe.mesh.exportProps = propsIn.checked));
   const splitIn = $<HTMLInputElement>('in-split');
   splitIn.addEventListener('change', () => ((recipe.mesh.splitGarments = splitIn.checked), changed()));
+  const lodsIn = $<HTMLInputElement>('in-lods');
+  lodsIn.addEventListener('change', () => (recipe.mesh.lods = lodsIn.checked));
   pose.addEventListener('change', () => ((recipe.rig.restPose = pose.value as 'T' | 'A'), changed()));
   detail.addEventListener('change', () => ((recipe.mesh.detail = detail.value as never), changed()));
   shading.addEventListener('change', () => ((recipe.mesh.shading = shading.value as never), changed()));
@@ -988,6 +990,7 @@ function buildUI() {
     morphs.checked = recipe.mesh.morphs;
     propsIn.checked = !!recipe.mesh.exportProps;
     splitIn.checked = !!recipe.mesh.splitGarments;
+    lodsIn.checked = !!recipe.mesh.lods;
   });
 
   // section re-rolls

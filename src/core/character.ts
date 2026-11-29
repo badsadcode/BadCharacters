@@ -68,6 +68,8 @@ export interface Character {
   morphs: MorphTarget[];
   /** the BadGun weapon in the hands, if the recipe has one */
   weapon?: BuiltWeapon;
+  /** with mesh.lods: lower-detail versions of the whole character, for distance (level 1, 2) */
+  lods?: { level: number; primitives: Primitive[]; triangles: number }[];
   stats: { triangles: number; vertices: number; bones: number; parts: number; /** triangles before hidden-layer culling and ring simplification */ unoptimized: number };
 }
 
@@ -180,11 +182,11 @@ function hideCoveredJoints(parts: Part[]): Part[] {
   });
 }
 
-export function buildParts(rc: CharacterRecipe, sk: Skeleton, masks?: number[][], raw?: Part[]): { parts: Part[]; masks: number[][] } {
+export function buildParts(rc: CharacterRecipe, sk: Skeleton, masks?: number[][], raw?: Part[], tolScale = 1): { parts: Part[]; masks: number[][] } {
   // separate clothes: keep the body whole under them (a game may take the jacket off)
   const all = raw ?? buildRawParts(rc, sk);
   const parts = rc.mesh.splitGarments ? all : cullHidden(hideCoveredJoints(all));
-  const tol = SIMPLIFY[rc.mesh.detail] * sk.dims.u * (STYLES[rc.style]?.simplify ?? 1);
+  const tol = SIMPLIFY[rc.mesh.detail] * sk.dims.u * (STYLES[rc.style]?.simplify ?? 1) * tolScale;
   const outMasks: number[][] = [];
   const out = parts.map((p, i) => {
     let keep = masks?.[i];
@@ -360,6 +362,22 @@ export function generateCharacter(recipe: CharacterRecipe): Character {
     const rest = clips.filter((c) => c.name === 'RestPose');
     clips = [...clips.filter((c) => c.name !== 'RestPose'), ...layers, ...rest];
   }
+  // LODs: the whole character again with fewer sides, coarser rings, and (far away) no small bits
+  let lods: Character['lods'];
+  if (rc.mesh.lods) {
+    const flat = { ...rc, mesh: { ...rc.mesh, splitGarments: false } };
+    lods = [
+      { level: 1, sides: Math.max(5, Math.round(K * 0.55)), tol: 4, small: Infinity },
+      { level: 2, sides: 4, tol: 14, small: 0.02 * sk.dims.u },
+    ].map((L) => {
+      let ps = buildParts(flat, sk, undefined, raw, L.tol).parts;
+      // far away: buttons, claws, eyes and other little things go
+      if (L.small < Infinity) ps = ps.filter((p) => p.lod !== 'small' || Math.max(...p.rings.map((r) => Math.max(r.a, r.b))) > L.small);
+      const lby = meshesFor(ps, L.sides, bevel, section);
+      const prims = [...lby.entries()].map(([material, mesh]) => ({ material, mesh: rc.mesh.shading === 'flat' ? unweld(mesh) : mesh }));
+      return { level: L.level, primitives: prims, triangles: prims.reduce((n, p) => n + p.mesh.indices.length / 3, 0) };
+    });
+  }
   return {
     recipe,
     skeleton: sk,
@@ -369,6 +387,7 @@ export function generateCharacter(recipe: CharacterRecipe): Character {
     clips,
     weapon,
     morphs,
+    ...(lods ? { lods } : {}),
     stats: { triangles, vertices, bones: sk.bones.length, parts: parts.length, unoptimized },
   };
 }

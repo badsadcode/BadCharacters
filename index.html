@@ -115,6 +115,7 @@
           <div class="row"><label>Layers</label><input id="in-layers" type="checkbox" /><span class="hint">also export upper-body layers (<code>Upper_*</code>): gestures, carrying and aiming that play over any walk or run</span></div>
           <p class="hint">Tick clips in the Animations panel on the right (☑ next to each clip, or "this tab" for a whole category). Every ticked clip goes into the one .glb: in Blender each becomes an Action, in Godot an animation in the AnimationPlayer.</p>
           <div class="row"><label>Clothes</label><input id="in-split" type="checkbox" /><span class="hint">separate meshes per clothing slot (Body, Top, Head, Feet…), body kept whole underneath, so a game can hide or swap them</span></div>
+          <div class="row"><label>LODs</label><input id="in-lods" type="checkbox" /><span class="hint">add lower-detail meshes for distance: <code>_LOD1</code> (about half) and <code>_LOD2</code> (very low, small details dropped); the viewer shows LOD0</span></div>
           <div class="row"><label>Props</label><input id="in-props" type="checkbox" /><span class="hint">export staff / bow / crossbow meshes (the viewer always previews them; animations never need them)</span></div>
         </section>
       </aside>
