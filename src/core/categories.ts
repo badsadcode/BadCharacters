@@ -12,7 +12,7 @@ export interface ClipCategory {
 
 /** first match wins, so the order matters */
 export const CLIP_CATEGORIES: ClipCategory[] = [
-  { id: 'layers', label: 'Upper-body layers', icon: '🧍', match: /^Upper_/ },
+  { id: 'layers', label: 'Upper layers', icon: '🧍', match: /^Upper_/ },
   { id: 'death', label: 'Hits & deaths', icon: '💀', match: /^(Death|Hit|GetUp)/ },
   { id: 'weapons', label: 'Weapons', icon: '🔫', match: /^(Rifle|Pistol|Bow|Crossbow)/ },
   { id: 'combat', label: 'Combat', icon: '🥊', match: /^(Punch|Kick|Sword|Staff)/ },

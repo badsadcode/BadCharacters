@@ -980,9 +980,23 @@ function buildUI() {
     }),
   );
 
-  // viewport
-  const clips = $('clips');
-  void clips; // filled by renderClipBar() from whatever the loaded model exports
+  // the animations panel on the right: hide it for a full-width view (remembered)
+  const setRight = (show: boolean) => {
+    $('app').classList.toggle('noright', !show);
+    try {
+      localStorage.setItem('bc.animPanel', show ? '1' : '0');
+    } catch {
+      /* private mode */
+    }
+    requestAnimationFrame(resize);
+  };
+  $('anim-close').addEventListener('click', () => setRight(false));
+  $('anim-toggle').addEventListener('click', () => setRight(true));
+  try {
+    if (localStorage.getItem('bc.animPanel') === '0') setRight(false);
+  } catch {
+    /* private mode */
+  }
   document.querySelectorAll<HTMLButtonElement>('#toggles button').forEach((b) =>
     b.addEventListener('click', () => {
       const k = b.dataset.t as keyof typeof toggles;
@@ -1195,6 +1209,7 @@ function resize() {
   camera.updateProjectionMatrix();
 }
 window.addEventListener('resize', resize);
+new ResizeObserver(() => resize()).observe(document.getElementById('viewport')!);
 
 function loop() {
   requestAnimationFrame(loop);
