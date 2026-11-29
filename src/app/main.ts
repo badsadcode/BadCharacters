@@ -8,6 +8,7 @@ import {
   BROW_STYLES, CharacterRecipe, EYE_STYLES, GARMENTS, MOUTH_STYLES, randomBody, randomFace, randomOutfit, randomRecipe,
   SKIN_TONES, SLOTS, StyleId, STYLES, THEMES,
 } from '../core/recipe';
+import { FIT_KEYS, isDefaultFit } from '../core/fit';
 import { exportGlb, Exportable } from '../export/gltf';
 import { generateCreature, CreatureRecipe } from '../creatures/generate';
 import { randomCreature, SPECIES, SpeciesId } from '../creatures/species';
@@ -791,11 +792,42 @@ function buildUI() {
       recipe.outfit[slot].pattern = pat.value as PatternId;
       changed();
     });
-    wrap.append(c1.el, c2.el, pat);
+    // fit: move / resize / turn this piece to suit the body (📐 opens the sliders under the row)
+    const fitBtn = document.createElement('button');
+    fitBtn.className = 'fitbtn';
+    fitBtn.textContent = '📐';
+    fitBtn.title = 'Fit: move, resize or turn this piece to suit the body';
+    if (slot !== 'prop') wrap.append(c1.el, c2.el, pat, fitBtn);
+    else wrap.append(c1.el, c2.el, pat);
     syncers.push(c1.sync, c2.sync, () => (pat.value = recipe.outfit[slot].pattern ?? 'solid'));
     syncers.push(
       select(oc, slot[0].toUpperCase() + slot.slice(1), Object.entries(GARMENTS[slot]).map(([id, g]) => [id, g.label]), () => recipe.outfit[slot].id, (v) => (recipe.outfit[slot].id = v), wrap),
     );
+    if (slot === 'prop') continue;
+    const panel = document.createElement('div');
+    panel.className = 'fitpanel';
+    panel.hidden = true;
+    oc.appendChild(panel);
+    fitBtn.addEventListener('click', () => (panel.hidden = !panel.hidden));
+    const fitOf = () => recipe.outfit[slot].fit ?? {};
+    for (const k of FIT_KEYS) {
+      syncers.push(
+        slider(panel, k.label, k.min, k.max, k.step, () => fitOf()[k.key] ?? k.def, (v) => {
+            recipe.outfit[slot].fit = { ...fitOf(), [k.key]: v };
+            fitBtn.classList.toggle('on', !isDefaultFit(recipe.outfit[slot].fit));
+          }, (v) => `${k.unit === 'cm' ? v.toFixed(1) : v.toFixed(0)} ${k.unit}`),
+      );
+    }
+    const reset = document.createElement('button');
+    reset.className = 'btn';
+    reset.textContent = 'Reset fit';
+    reset.addEventListener('click', () => {
+      delete recipe.outfit[slot].fit;
+      syncAll();
+      changed();
+    });
+    panel.appendChild(reset);
+    syncers.push(() => fitBtn.classList.toggle('on', !isDefaultFit(recipe.outfit[slot].fit)));
   }
 
   // export settings

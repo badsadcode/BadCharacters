@@ -200,3 +200,10 @@ dialog.feditor::backdrop { background: transparent; }
 .fixbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 8px; margin: 0 0 8px; border: 1px solid var(--line, #3a3456); border-radius: 8px; font-size: 12.5px; }
 .fixbar .fb-title { font-weight: 700; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.06em; font-size: 11px; }
 .fixbar label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; }
+
+/* outfit fit: a 📐 button per slot opens its sliders under the row */
+button.fitbtn { width: 24px; height: 24px; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: var(--panel2); cursor: pointer; font-size: 12px; line-height: 1; opacity: 0.75; }
+button.fitbtn:hover { opacity: 1; }
+button.fitbtn.on { border-color: var(--accent, #7c5cff); opacity: 1; box-shadow: 0 0 0 1px var(--accent, #7c5cff) inset; }
+.fitpanel { margin: 2px 0 10px 12px; padding: 6px 8px; border-left: 2px solid var(--line); }
+.fitpanel .btn { margin-top: 4px; }

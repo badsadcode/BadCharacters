@@ -194,8 +194,28 @@ export function buildMilitary(c: WardrobeCtx) {
     out.push({ name: 'head.patrol', material: mat('head'), capStart: true, capEnd: true, rings: [ring([0, y0, 0], X, Z, A, B, 3, hw), ring([0, d.chinY + 1.12 * hh, 0], X, Z, A * 1.02, B * 1.02, 3, hw)] });
     out.push(slab('head.patrol.brim', mat('head'), [0, y0 + 0.02 * hh, B * 0.85], A * 0.8, B * 0.45, 0.025 * hh, hw, 2.4));
   } else if (hd === 'sidecap') {
-    const r = at(0.95);
-    out.push({ name: 'head.sidecap', material: mat('head'), capStart: true, capEnd: true, lod: 'small', rings: [ring([0, d.chinY + 0.9 * hh, 0], X, Z, r.a * 0.55, r.b + e * 2, 6, hw), ring([0, d.chinY + 1.08 * hh, 0], X, Z, r.a * 0.15, r.b * 0.95, 6, hw)] });
+    // garrison cap: a folded boat of cloth over most of the crown, as square as the head under it
+    // (a narrow wedge on a cube head reads as a mohawk), worn tilted a little to the right
+    const r = at(0.8);
+    const n = Math.max(2, r.n);
+    const A = r.a * encloseScale(r.n, n) + e + hairPad;
+    const B = r.b * encloseScale(r.n, n) + e + hairPad;
+    const y0 = d.chinY + 0.8 * hh;
+    const top = d.chinY + hh + hairPad;
+    const tilt = -0.05 * hh;
+    out.push({
+      name: 'head.sidecap',
+      material: mat('head'),
+      capStart: true,
+      capEnd: true,
+      lod: 'small',
+      rings: [
+        ring([0, y0, 0], X, Z, A * 1.01, B * 1.02, n, hw),
+        ring([tilt * 0.5, top - 0.02 * hh, 0], X, Z, A * 0.88, B * 1.02, n, hw),
+        // the fold along the top: narrow, running front to back
+        ring([tilt, top + 0.1 * hh, 0], X, Z, A * 0.18, B * 0.96, Math.max(3, n), hw),
+      ],
+    });
   } else if (hd === 'peaked') {
     const r = at(0.7);
     const A = r.a * encloseScale(r.n, 2.4) + e + hairPad;

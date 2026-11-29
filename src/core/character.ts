@@ -21,6 +21,7 @@ import { spreadClips } from './spread';
 import { plantStationaryFeet } from './ik';
 import { twistClips } from './twist';
 import { torsoProfile } from './torso';
+import { applyFits } from './fit';
 import { SPREAD, sv } from './races';
 import { buildWeapon, BuiltWeapon } from '../weapons/badgun';
 
@@ -148,7 +149,8 @@ function mutantGrowth(skin: string) {
 /** every part, before culling and simplification */
 export function buildRawParts(rc: CharacterRecipe, sk: Skeleton): Part[] {
   const body = buildBody(rc, sk);
-  const cloth = buildClothing(rc, sk, body);
+  // each slot's fit (moved, resized, turned to suit this body), if any
+  const cloth = applyFits(rc, sk, buildClothing(rc, sk, body));
   // skeletons: the clothes were cut from the living body above; now strip the flesh
   return [...Object.values(sk.dims.skull ? skeletonize(body, sk) : body), ...cloth];
 }
