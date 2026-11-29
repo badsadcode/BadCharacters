@@ -10,6 +10,7 @@ import { paintPattern } from './patterns';
 import { subSeed } from './rng';
 import { appendMesh, computeNormals, emptyMesh, loftPart, MeshData, Part, simplifyRings, unweld } from './loft';
 import { cullHidden } from './shell';
+import { add, cross, dot, qRotate, scale, sub, V3 } from './math';
 import { addPropBones } from './props';
 import { CharacterRecipe, GARMENTS, MaterialKind, SlotId, STYLES } from './recipe';
 import { buildSkeleton, computeDims, Skeleton } from './skeleton';
@@ -168,8 +169,8 @@ function hideCoveredJoints(parts: Part[]): Part[] {
   });
 }
 
-export function buildParts(rc: CharacterRecipe, sk: Skeleton, masks?: number[][]): { parts: Part[]; masks: number[][] } {
-  const parts = cullHidden(hideCoveredJoints(buildRawParts(rc, sk)));
+export function buildParts(rc: CharacterRecipe, sk: Skeleton, masks?: number[][], raw?: Part[]): { parts: Part[]; masks: number[][] } {
+  const parts = cullHidden(hideCoveredJoints(raw ?? buildRawParts(rc, sk)));
   const tol = SIMPLIFY[rc.mesh.detail] * sk.dims.u * (STYLES[rc.style]?.simplify ?? 1);
   const outMasks: number[][] = [];
   const out = parts.map((p, i) => {
@@ -212,15 +213,58 @@ function meshesFor(parts: Part[], K: number, bevel = 0, section?: 'box'): Map<st
   return by;
 }
 
+/**
+ * Gear sockets are first placed from the body measurements; this moves each one onto the real
+ * skin (the unclothed body, as meshed), 1 cm out along its +Z, so it sits right on every style.
+ */
+function snapGearSockets(sk: Skeleton, raw: Part[], K: number, bevel: number, section?: 'box') {
+  const gear = sk.sockets.filter((s) => s.rot && !s.name.includes('Hand'));
+  if (!gear.length) return;
+  const skin = raw.filter((p) => p.material === 'skin' || p.material === 'face');
+  const tris: V3[][] = [];
+  for (const m of meshesFor(skin, Math.min(K, 12), bevel, section).values()) {
+    const P = m.positions;
+    const I = m.indices;
+    for (let i = 0; i < I.length; i += 3) tris.push([0, 1, 2].map((k) => [P[I[i + k] * 3], P[I[i + k] * 3 + 1], P[I[i + k] * 3 + 2]] as V3));
+  }
+  const margin = 0.01 * sk.dims.u;
+  for (const s of gear) {
+    const n = qRotate(s.rot!, [0, 0, 1]);
+    // from 40 cm out, straight back in: the first skin hit, never further than 8 cm from the estimate
+    // (nudged off the centre line: rings have a seam there, and a ray down a seam can slip through)
+    const o = add(add(s.world, scale(n, 0.4)), [0.0013, 0.0007, 0]);
+    const dir = scale(n, -1);
+    let tmin = Infinity;
+    for (const [a, b, c] of tris) {
+      const e1 = sub(b, a);
+      const e2 = sub(c, a);
+      const pv = cross(dir, e2);
+      const det = dot(e1, pv);
+      if (Math.abs(det) < 1e-12) continue;
+      const tv = sub(o, a);
+      const uu = dot(tv, pv) / det;
+      if (uu < 0 || uu > 1) continue;
+      const qv = cross(tv, e1);
+      const vv = dot(dir, qv) / det;
+      if (vv < 0 || uu + vv > 1) continue;
+      const t = dot(e2, qv) / det;
+      if (t > 0 && t < tmin) tmin = t;
+    }
+    if (Math.abs(tmin - 0.4) < 0.08) s.world = add(add(o, scale(dir, tmin - margin)), [-0.0013, -0.0007, 0]);
+  }
+}
+
 export function generateCharacter(recipe: CharacterRecipe): Character {
   // a real weapon in the hands replaces the outfit's own hand prop (staff, rifle...)
   const rc: CharacterRecipe = recipe.weapon && recipe.outfit.prop ? { ...recipe, outfit: { ...recipe.outfit, prop: { ...recipe.outfit.prop, id: 'none' } } } : recipe;
   const sk = buildSkeleton(rc);
   addPropBones(rc, sk);
   const K = DETAIL[rc.mesh.detail] ?? 12;
-  const { parts, masks } = buildParts(rc, sk);
+  const raw = buildRawParts(rc, sk);
+  const { parts, masks } = buildParts(rc, sk, undefined, raw);
   const bevel = STYLES[rc.style]?.bevel ?? 0;
   const section = STYLES[rc.style]?.section;
+  snapGearSockets(sk, raw, K, bevel, section);
   const by = meshesFor(parts, K, bevel, section);
   const order = [...by.keys()];
 

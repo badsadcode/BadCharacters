@@ -11,7 +11,7 @@ import { add, clamp, lerp, norm, scale, V3 } from './math';
 import { CharacterRecipe, STYLES } from './recipe';
 import { EarShape, RACES, sv } from './races';
 import { Rng, subSeed } from './rng';
-import { handToolFrame, handWeaponFrame } from './hold';
+import { frameMap, handToolFrame, handWeaponFrame } from './hold';
 
 export interface Bone {
   name: string;
@@ -291,7 +291,72 @@ export function buildSkeleton(rc: CharacterRecipe): Skeleton {
     const f = handToolFrame(sk, s);
     sockets.push({ name: `Socket_${side}Hand_Tool`, bone: `${side}Hand`, world: add(bones[index[`${side}Hand`]].world, f.offset), rot: f.rot });
   }
+  sockets.push(...gearSockets(sk));
   return sk;
+}
+
+/**
+ * Gear sockets on the body surface (1 cm out from the skin), for pouches, holsters, pads, lamps
+ * and patches. Every one is oriented the same way: +Z points out of the body (mount the item's
+ * back face on the XY plane and it sits flush), +Y points up the body (toward the head, or up the
+ * limb toward the shoulder / hip).
+ */
+function gearSockets(sk: Skeleton): Socket[] {
+  const d = sk.dims;
+  const tl = d.torsoLen;
+  const m = 0.01 * d.u;
+  const out: Socket[] = [];
+  const add1 = (name: string, bone: string, world: V3, outward: V3, up: V3 = [0, 1, 0]) =>
+    out.push({ name: `Socket_${name}`, bone, world, rot: frameMap([0, 0, 1], [0, 1, 0], norm(outward), up) });
+  const yaw = (deg: number, s = 1): V3 => [Math.sin((deg * Math.PI) / 180) * s, 0, Math.cos((deg * Math.PI) / 180)];
+  const back = (deg: number, s = 1): V3 => [Math.sin((deg * Math.PI) / 180) * s, 0, -Math.cos((deg * Math.PI) / 180)];
+  // ── torso
+  const chestFront = d.chestHD + Math.max(d.pecs, d.breast * 0.5) + m;
+  add1('ChestCenter', 'Chest', [0, d.hipY + 0.5 * tl, d.chestHD * 0.98 + d.belly * 0.3 + m], [0, 0, 1]);
+  add1('Belly', 'Spine', [0, d.hipY + 0.2 * tl, d.waistHD + d.belly + m], [0, 0, 1]);
+  add1('BeltBack', 'Hips', [0, d.hipY + 0.08 * tl, -(d.hipHD + d.butt * 0.5) - m], [0, 0, -1]);
+  add1('BackLower', 'Spine', [0, d.hipY + 0.3 * tl, -d.waistHD - m], [0, 0, -1]);
+  add1('BackUpper', 'UpperChest', [0, d.hipY + 0.78 * tl, -d.chestHD - m], [0, 0, -1]);
+  for (const s of [1, -1] as const) {
+    const S = s > 0 ? 'Left' : 'Right';
+    // chest pouches: high on the chest, above the bust line, angled a little outward
+    add1(`${S}Chest`, 'UpperChest', [s * d.chestHW * 0.5, d.hipY + 0.74 * tl, chestFront * 0.96], yaw(18, s));
+    // belt line: front (magazine / utility pouches), side (holster) and back (kidney pouches)
+    add1(`${S}BeltFront`, 'Hips', [s * d.waistHW * 0.6, d.hipY + 0.1 * tl, (d.waistHD + d.belly * 0.6) * 0.92 + m], yaw(28, s));
+    add1(`${S}BeltSide`, 'Hips', [s * (d.hipHW + m), d.hipY + 0.08 * tl, 0], [s, 0, 0]);
+    add1(`${S}BeltBack`, 'Hips', [s * d.hipHW * 0.62, d.hipY + 0.08 * tl, -(d.hipHD * 0.9 + d.butt * 0.4) - m], back(30, s));
+    // back: either side of the spine (crossed swords, rifle slings, quivers)
+    add1(`${S}Back`, 'UpperChest', [s * d.chestHW * 0.5, d.hipY + 0.7 * tl, -d.chestHD * 0.95 - m], back(12, s));
+    // ── arms (rest pose; outward = away from the body, which is "up" in a T-pose)
+    const dir: V3 = [d.armDir[0] * s, d.armDir[1], 0];
+    const outA = norm([-s * d.armDir[1], d.armDir[0], 0]);
+    const sh = sk.bones[sk.index[`${S}UpperArm`]].world;
+    const el = sk.bones[sk.index[`${S}LowerArm`]].world;
+    const wr = sk.bones[sk.index[`${S}Hand`]].world;
+    const upA = scale(dir, -1);
+    // shoulder patch / pauldron: on the deltoid
+    add1(`${S}Shoulder`, `${S}UpperArm`, add(add(sh, scale(dir, d.upperArmLen * 0.18)), scale(outA, d.deltR + m)), outA, upA);
+    add1(`${S}UpperArm`, `${S}UpperArm`, add(add(sh, scale(dir, d.upperArmLen * 0.55)), scale(outA, d.upperArmR + m)), outA, upA);
+    // forearm: back of the wrist side (watch, wrist computer, gauntlet)
+    add1(`${S}Forearm`, `${S}LowerArm`, add(add(el, scale(dir, d.foreArmLen * 0.7)), scale(outA, d.wristR * 1.1 + m)), outA, upA);
+    void wr;
+    // ── legs (straight down from the hip joints)
+    const x = s * d.hipJX;
+    const thighY = d.hipY - 0.4 * (d.hipY - d.kneeY);
+    // drop-leg holster / thigh pouch on the outside, cargo pocket on the front
+    add1(`${S}ThighOuter`, `${S}UpperLeg`, [x + s * (d.midThighR + m), thighY, 0], [s, 0, 0]);
+    add1(`${S}ThighFront`, `${S}UpperLeg`, [x, thighY, d.midThighR + m], [0, 0, 1]);
+    add1(`${S}Knee`, `${S}LowerLeg`, [x, d.kneeY, d.kneeR + m], [0, 0, 1]);
+    const shinY = d.ankleY + 0.35 * (d.kneeY - d.ankleY);
+    add1(`${S}ShinOuter`, `${S}LowerLeg`, [x + s * (d.calfR * 0.85 + m), shinY, 0], [s, 0, 0]);
+    add1(`${S}Ankle`, `${S}LowerLeg`, [x + s * (d.ankleR + m), d.ankleY + 0.12 * (d.kneeY - d.ankleY), 0], [s, 0, 0]);
+    // ── head: ears (headsets, ear defenders)
+    add1(`${S}Ear`, 'Head', [s * (d.headHW + m), d.chinY + 0.5 * d.headH, 0], [s, 0, 0]);
+  }
+  // forehead (head lamp, NVG mount, goggles) and the back of the head
+  add1('Forehead', 'Head', [0, d.chinY + 0.74 * d.headH, d.headHD * 0.92 + m], [0, 0, 1]);
+  add1('HeadBack', 'Head', [0, d.chinY + 0.6 * d.headH, -d.headHD - m], [0, 0, -1]);
+  return out;
 }
 
 function mutantArms(rc: CharacterRecipe, mutant: boolean) {

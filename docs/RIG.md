@@ -50,6 +50,37 @@ Plain child nodes (not skin joints) for attaching items at runtime:
 | `Socket_LeftHand_Tool`, `Socket_RightHand_Tool` | hands | **oriented** tool mount: a shaft (sword, axe, staff, shovel, hammer, fishing rod) runs through the fist along the thumb. Tool +Z = toward its head / blade tip, +Y = the way the fingers point, origin in the palm. Every tool clip below keeps the tool on this axis |
 | `Socket_LeftHand_Weapon`, `Socket_RightHand_Weapon` | hands | **oriented** weapon mount: parent a grip-origin weapon here (BadGun convention: origin on the trigger grip, +Z muzzle, +Y up) and it sits in the fist, barrel along the fingers, top along the thumb |
 
+### Gear sockets (pouches, holsters, pads, lamps, patches)
+
+35 more sockets sit **on the skin, 1 cm out** (snapped to the actual mesh of each style, so they fit
+chibi, brick and realistic bodies alike). All share one orientation: **+Z points out of the body,
++Y points up the body** (toward the head, or up a limb toward the shoulder / hip). Model a pouch
+with its back face on the XY plane and it sits flush. They're on the skin, not on the clothes:
+push thick items (over a plate carrier, a coat) out along +Z a little.
+
+| Socket | Parent bone | Typical use |
+|---|---|---|
+| `Socket_ChestCenter` | Chest | admin pouch, radio, badge |
+| `Socket_LeftChest`, `Socket_RightChest` | UpperChest | chest pouches, knife, light, patches (angled 18° out) |
+| `Socket_Belly` | Spine | front belt pouch, buckle items |
+| `Socket_LeftBeltFront`, `Socket_RightBeltFront` | Hips | magazine / utility pouches on the belt (angled 28° out) |
+| `Socket_LeftBeltSide`, `Socket_RightBeltSide` | Hips | holster, canteen, sword frog |
+| `Socket_LeftBeltBack`, `Socket_RightBeltBack` | Hips | kidney pouches |
+| `Socket_BeltBack` | Hips | butt pack |
+| `Socket_BackUpper`, `Socket_BackLower` | UpperChest / Spine | backpack, shield, small of the back |
+| `Socket_LeftBack`, `Socket_RightBack` | UpperChest | crossed swords, a rifle or quiver over one shoulder |
+| `Socket_LeftShoulder`, `Socket_RightShoulder` | upper arms | shoulder patches, pauldrons |
+| `Socket_LeftUpperArm`, `Socket_RightUpperArm` | upper arms | arm pouches, armbands |
+| `Socket_LeftForearm`, `Socket_RightForearm` | lower arms | watch, wrist computer, bracer (back of the wrist) |
+| `Socket_LeftThighOuter`, `Socket_RightThighOuter` | upper legs | drop-leg holster, thigh pouch |
+| `Socket_LeftThighFront`, `Socket_RightThighFront` | upper legs | cargo pocket items, thigh rig |
+| `Socket_LeftKnee`, `Socket_RightKnee` | lower legs | knee pads |
+| `Socket_LeftShinOuter`, `Socket_RightShinOuter` | lower legs | shin guards, small pouch |
+| `Socket_LeftAnkle`, `Socket_RightAnkle` | lower legs | ankle holster, boot knife |
+| `Socket_LeftEar`, `Socket_RightEar` | Head | headset, ear defenders |
+| `Socket_Forehead` | Head | head lamp, NVG mount, goggles |
+| `Socket_HeadBack` | Head | helmet counterweight, strap |
+
 ## Mesh
 
 - One skinned mesh, one primitive per material (`Skin`, `Face`, one per garment slot plus its accent).
