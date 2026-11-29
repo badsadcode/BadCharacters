@@ -402,7 +402,7 @@ describe("Boxy style (Noor's bevelled rectangular anatomy)", () => {
 
 describe('body shape sliders', () => {
   it('every slider at its extremes still builds a valid, grounded character', () => {
-    const keys = ['glutes', 'bust', 'elbowSplit', 'upperArms', 'forearms', 'thighs', 'calves', 'kneeSplit', 'footWidth', 'joints'] as const;
+    const keys = ['glutes', 'bust', 'elbowSplit', 'upperArms', 'forearms', 'thighs', 'calves', 'kneeSplit', 'footWidth', 'joints', 'shoulderJoints', 'hipJoints'] as const;
     for (const v of [-1, 1]) {
       const r = randomRecipe(4, 'realistic', 'base', 'human');
       r.body.shape = Object.fromEntries(keys.map((k) => [k, v]));
@@ -426,5 +426,22 @@ describe('body shape sliders', () => {
     expect(dims({ kneeSplit: 1 }).kneeY).toBeGreaterThan(d0.kneeY);
     expect(dims({ elbowSplit: 1 }).upperArmLen).toBeGreaterThan(d0.upperArmLen);
     expect(dims({ glutes: 1 }).butt).toBeGreaterThan(d0.butt);
+    expect(dims({ shoulderJoints: 1 }).shoulderX).toBeGreaterThan(d0.shoulderX + 0.04);
+    expect(dims({ hipJoints: 1 }).hipJX).toBeGreaterThan(d0.hipJX + 0.03);
+    // the pelvis widens with the legs, the shoulders stay as they were
+    expect(dims({ hipJoints: 1 }).hipHW).toBeGreaterThan(d0.hipHW);
+    expect(dims({ shoulderJoints: 1 }).shoulderHW).toBeCloseTo(d0.shoulderHW, 6);
+  });
+  it('arms attached further out still reach into the torso (no gap at the shoulder)', () => {
+    for (const style of ['realistic', 'blocky', 'chibi'] as const) {
+      const rc = randomRecipe(4, style, 'base', 'human');
+      rc.body.shape = { shoulderJoints: 1 };
+      const sk = buildSkeleton(rc);
+      const parts = buildParts(rc, sk).parts;
+      for (const p of parts.filter((x) => x.name === 'arm')) {
+        const root = p.rings[0];
+        expect(Math.abs(root.c[0]), style).toBeLessThan(sk.dims.shoulderHW * 0.85);
+      }
+    }
   });
 });

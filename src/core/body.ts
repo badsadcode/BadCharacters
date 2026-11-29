@@ -279,7 +279,8 @@ export function buildBody(rc: CharacterRecipe, sk: Skeleton): PartMap {
       capStart: true,
       capEnd: true,
       rings: [
-        A(at(sh, -D.deltR * 1.15), D.deltR * 0.85, D.deltR * 0.85, W([SH, 1]), 'top'),
+        // the arm's root tucks into the torso; when the shoulder joint sits further out, reach back in to meet it
+        A(at(sh, -Math.max(D.deltR * 1.15, dir[0] !== 0 ? (Math.abs(sh[0]) - d.shoulderHW * 0.8) / Math.abs(dir[0]) : 0)), D.deltR * 0.85, D.deltR * 0.85, W([SH, 1]), 'top'),
         A(sh, D.deltR, D.deltR * 1.04, W([SH, 0.35], [UA, 0.65]), 'shoulder'),
         A(at(sh, 0.3 * ua), lerp(D.deltR, D.upperArmR, 0.6), lerp(D.deltR, D.upperArmR, 0.5), W([UA, 1]), 'deltoid'),
         A(at(sh, 0.62 * ua), D.upperArmR, D.upperArmR * 0.97, W([UA, 1]), 'bicep'),

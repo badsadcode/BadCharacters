@@ -149,7 +149,8 @@ export function computeDims(rc: CharacterRecipe): Dims {
   const shoulderHW = u * T * (lerp(0.19, 0.162, g) + 0.025 * m + 0.015 * f) * R(race.shoulders) * k('shoulders', 0.22);
 
   const thighR = u * L * (def(0.07, 0.082) + 0.018 * m + 0.035 * f + 0.008 * g) * k('thighs', 0.25);
-  const hipJX = Math.max(hipHW - thighR + 0.006 * u, thighR * 0.96);
+  // hip joints: where the legs attach (the slider moves them apart / together; the pelvis follows)
+  const hipJX = Math.max(hipHW - thighR + 0.006 * u, thighR * 0.96) + 0.045 * u * sv(sh, 'hipJoints');
   hipHW = Math.max(hipHW, hipJX + thighR - 0.004 * u);
 
   const ankleY = 0.075 * legLen;
@@ -176,7 +177,8 @@ export function computeDims(rc: CharacterRecipe): Dims {
     hipY,
     torsoLen,
     shoulderY: neckBaseY - 0.1 * torsoLen,
-    shoulderX: Math.max(shoulderHW - deltR * 0.55, chestHW * 0.75),
+    // shoulder joints: where the arms attach (the slider moves them out from / in toward the torso)
+    shoulderX: Math.max(shoulderHW - deltR * 0.55, chestHW * 0.75) + 0.05 * u * sv(sh, 'shoulderJoints'),
     shoulderHW,
     chestHW,
     chestHD,
