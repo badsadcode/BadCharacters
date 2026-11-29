@@ -80,6 +80,8 @@ export function openFactionEditor(startId: string | undefined, hooks: EditorHook
     ? clone(FACTIONS[startId])
     : { label: 'New faction', blurb: '', base: 'casual', women: 0.5, weaponStyles: [], roles: [{ id: 'member', label: 'Member', weight: 1 }] };
   if (builtin) f.label = `My ${FACTIONS[startId!].label}`;
+  /** what the ↺ buttons go back to: the faction as it was when the editor opened */
+  const women0 = f.women;
 
   const dlg = document.createElement('dialog');
   dlg.className = 'feditor';
@@ -197,7 +199,7 @@ export function openFactionEditor(startId: string | undefined, hooks: EditorHook
       <label>Name</label><input data-k="label" type="text" value="${esc(f.label)}" />
       <label>Description</label><input data-k="blurb" type="text" value="${esc(f.blurb)}" placeholder="one line: what they wear, who they are" />
       <label>Starts from</label><select data-k="base">${Object.entries(THEMES).map(([k, t]) => `<option value="${k}" ${k === f.base ? 'selected' : ''}>${esc(t.label)} · ${esc(t.genre)}</option>`).join('')}</select>
-      <label>Women</label><span class="frange"><input data-k="women" type="range" min="0" max="1" step="0.05" value="${f.women}" /><output>${Math.round(f.women * 100)}%</output></span>
+      <label>Women</label><span class="frange"><input data-k="women" type="range" min="0" max="1" step="0.05" value="${f.women}" /><output>${Math.round(f.women * 100)}%</output><button class="rst" data-rst="women" title="Back to ${Math.round(women0 * 100)}% (or double-click the slider)">↺</button></span>
       <label>Height</label><span class="frange"><input data-k="h0" type="number" min="0.6" max="2.6" step="0.01" value="${f.height?.[0] ?? ''}" placeholder="any" /> – <input data-k="h1" type="number" min="0.6" max="2.6" step="0.01" value="${f.height?.[1] ?? ''}" placeholder="any" /> m</span>`;
     grid.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-k]').forEach((el) =>
       el.addEventListener('change', () => {
@@ -213,9 +215,22 @@ export function openFactionEditor(startId: string | undefined, hooks: EditorHook
         changed();
       }),
     );
-    grid.querySelector<HTMLInputElement>('[data-k=women]')!.addEventListener('input', (e) => {
-      (e.target as HTMLInputElement).nextElementSibling!.textContent = `${Math.round(Number((e.target as HTMLInputElement).value) * 100)}%`;
+    const women = grid.querySelector<HTMLInputElement>('[data-k=women]')!;
+    const womenRst = grid.querySelector<HTMLButtonElement>('[data-rst=women]')!;
+    const markWomen = () => (womenRst.style.visibility = Math.abs(Number(women.value) - women0) > 0.025 ? 'visible' : 'hidden');
+    markWomen();
+    women.addEventListener('input', () => {
+      women.nextElementSibling!.textContent = `${Math.round(Number(women.value) * 100)}%`;
+      markWomen();
     });
+    // ↺, or double-click the slider: back to the share it had when the editor opened
+    const resetWomen = () => {
+      women.value = String(women0);
+      women.dispatchEvent(new Event('input'));
+      women.dispatchEvent(new Event('change'));
+    };
+    womenRst.addEventListener('click', resetWomen);
+    women.addEventListener('dblclick', resetWomen);
     idSec.appendChild(grid);
     body.appendChild(idSec);
 

@@ -212,3 +212,5 @@ button.fitbtn.on { border-color: var(--accent, #7c5cff); opacity: 1; box-shadow:
 .row.slide { grid-template-columns: 82px 1fr auto 18px; }
 .row button.rst { width: 18px; height: 18px; padding: 0; border: none; background: none; color: var(--accent); cursor: pointer; font-size: 14px; line-height: 1; visibility: hidden; }
 .row button.rst:hover { color: var(--text); }
+.feditor .frange button.rst { width: 18px; height: 18px; padding: 0; border: none; background: none; color: var(--accent); cursor: pointer; font-size: 14px; line-height: 1; visibility: hidden; }
+.feditor .frange button.rst:hover { color: var(--text); }
