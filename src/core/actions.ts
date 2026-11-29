@@ -17,6 +17,7 @@ import { locomotionClips } from './locomotion';
 import { riverClips } from './river';
 import { ledgeClips } from './ledge';
 import { corpseClips } from './corpses';
+import { survivalClips } from './survival';
 
 const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 /** smoothed keyframes for numbers */
@@ -568,7 +569,7 @@ export function actionClips(sk: Skeleton, clips: Clip[]): Clip[] {
   });
   // ───────────────────────────────────────────────────────── everyday life (everyday.ts)
   const kit = { sk, clips, grips, body, leg, drop, seatLegs, seatedHipY, restHipY };
-  out.push(...locomotionClips(kit), ...everydayClips(kit), ...riverClips(kit), ...ledgeClips(kit), ...corpseClips(kit));
+  out.push(...locomotionClips(kit), ...everydayClips(kit), ...riverClips(kit), ...ledgeClips(kit), ...corpseClips(kit), ...survivalClips(kit));
   return out;
 }
 

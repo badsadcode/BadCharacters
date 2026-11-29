@@ -151,6 +151,8 @@ describe('animation', () => {
       'LedgeHang', 'LedgeShimmyLeft', 'LedgeShimmyRight', 'LedgeClimbUp', 'LedgeClimbDown', 'LedgeLetGo', 'LedgeGrab', 'Fall', 'FallLand', 'DropDown',
       'WallHugFront', 'WallHugFrontLeft', 'WallHugFrontRight', 'WallHugBack', 'WallHugBackLeft', 'WallHugBackRight',
       'CorpseSlumpedWall', 'CorpseSlumpedDesk', 'CorpseCurled', 'CorpseFloating',
+      'EnterCarFromLeft', 'ExitCarFromLeft', 'EnterCarFromRight', 'ExitCarFromRight', 'OpenTrunk', 'SearchTrunk', 'CloseTrunk', 'SearchLow', 'SearchHigh',
+      'PourCan', 'PullStartCord', 'FillBottle', 'BandageArm', 'BandageLeg', 'StirPot', 'WarmHands', 'CatchBreath',
       'DeathForward', 'DeathBackward', 'DeathLeft', 'DeathRight', 'DeathCrumple', 'DeathHeadshot',
       'CorpseFaceDown', 'CorpseOnBack', 'CorpseOnSide',
       'GetUpFromBack', 'GetUpFromFront', 'HitHeadFront', 'HitHeadBack', 'HitTorsoFront', 'HitTorsoBack', 'HitArmLeft', 'HitLegLeft', 'HitArmRight', 'HitLegRight',

@@ -106,11 +106,12 @@ export function riverClips(kit: Kit): Clip[] {
   const poleT = 3.4;
   const deckY = 0;
   const bedY = -1.6 * (H / 1.8);
-  const poleX = -0.34 * u;
+  const poleX = -0.3 * u;
   const poleTimes = [0, 0.5, 1.9, 2.5, 3.4];
-  // the pole's tip, and the top (right) hand
-  const tip: V3[] = [[poleX - 0.05 * u, bedY, 0.95 * u], [poleX - 0.05 * u, bedY, 0.85 * u], [poleX - 0.08 * u, bedY, -0.3 * u], [poleX - 0.1 * u, deckY - 0.3 * u, -0.25 * u], [poleX - 0.05 * u, bedY, 0.95 * u]];
-  const topHand: V3[] = [[poleX + 0.03 * u, 0.78 * H, 0.2 * u], [poleX + 0.04 * u, 0.66 * H, 0.22 * u], [poleX - 0.02 * u, 0.42 * H, -0.12 * u], [poleX + 0.02 * u, 0.7 * H, -0.05 * u], [poleX + 0.03 * u, 0.78 * H, 0.2 * u]];
+  // the pole's tip, and the top (right) hand. The body turns toward the pole and both hands stay
+  // in front of the chest, so the left arm reaches across in front of the body, never through it.
+  const tip: V3[] = [[poleX - 0.05 * u, bedY, 0.95 * u], [poleX - 0.05 * u, bedY, 0.85 * u], [poleX - 0.08 * u, bedY, -0.25 * u], [poleX - 0.1 * u, deckY - 0.3 * u, -0.2 * u], [poleX - 0.05 * u, bedY, 0.95 * u]];
+  const topHand: V3[] = [[poleX + 0.06 * u, 0.78 * H, 0.24 * u], [poleX + 0.06 * u, 0.68 * H, 0.24 * u], [poleX + 0.02 * u, 0.46 * H, 0.06 * u], [poleX + 0.04 * u, 0.7 * H, 0.1 * u], [poleX + 0.06 * u, 0.78 * H, 0.24 * u]];
   out.push({
     name: 'PoleRaft',
     duration: poleT,
@@ -119,18 +120,19 @@ export function riverClips(kit: Kit): Clip[] {
     sample: (t) => {
       const push = key(poleTimes, [0.1, 0.4, 1, 0.3, 0.1], t);
       const { rot, pose } = body(t, {
-        yaw: -18 - 10 * push,
-        lean: 10 + 22 * push,
-        tilt: -6 * push,
+        yaw: -38 - 14 * push,
+        lean: 10 + 24 * push,
+        tilt: -4 * push,
         hips: [-0.03 * u * push, 0, 0.02 * u * push],
         legs: [[18 + 6 * push, 24 + 16 * push], [-14 - 6 * push, 14 + 10 * push]],
+        head: [0, 20],
       });
       const top = keyV(poleTimes, topHand, t);
       const tp = keyV(poleTimes, tip, t);
       const axis = norm(sub(top, tp)); // toward the top of the pole
       grips(pose, rot, [
-        { side: -1, at: top, axis, fingers: [0.8, 0, 0.4], world: true, slide: true },
-        { side: 1, at: sub(top, scale(axis, 0.42 * u)), axis, fingers: [0.8, 0, -0.4], world: true, slide: true, elbow: [0.2, -1, -0.6] },
+        { side: -1, at: top, axis, fingers: [0.8, 0, 0.4], world: true, slide: true, elbow: [1, -1, -0.3] },
+        { side: 1, at: sub(top, scale(axis, 0.36 * u)), axis, fingers: [0.8, 0, -0.4], world: true, slide: true, elbow: [0.9, -0.7, 0.4] },
       ]);
       return pose;
     },

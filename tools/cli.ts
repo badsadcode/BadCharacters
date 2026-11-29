@@ -24,6 +24,7 @@
  *   --embed-weapon             put the faction's BadGun weapon in the GLB
  *   --detail low|medium|high   --pose T|A   --flat (faceted shading)
  *   --recipes                  also write each .badchar.json
+ *   --free-feet                don't plant the feet (the clips as they were before foot planting)
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -115,6 +116,7 @@ function batch(argv: string[]) {
       upperLayers: !!o.layers,
       splitGarments: !!o.split,
       lods: !!o.lods,
+      ...(o['free-feet'] ? { plantFeet: false } : {}),
     };
     if (o.pose === 'A' || o.pose === 'T') rc.rig = { ...rc.rig, restPose: o.pose };
     if (rc.weapon && o['embed-weapon']) rc.weapon = { ...rc.weapon, embed: true };

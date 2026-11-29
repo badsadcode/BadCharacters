@@ -212,6 +212,13 @@ no shape keys and are never split into separate clothes.
 | `WallHugBack`, `WallHugBackLeft`, `WallHugBackRight` | ✅ | back to a wall (`wallBehind`), palms on it behind, edging sideways |
 | `CorpseFaceDown`, `CorpseOnBack`, `CorpseOnSide` | ✅ | **dead crew**: still bodies, the last frame of `DeathForward` / `DeathBackward` / `DeathLeft` held |
 | `CorpseSlumpedWall`, `CorpseSlumpedDesk`, `CorpseCurled`, `CorpseFloating` | ✅ | sitting slumped against a wall (`wallBehind`), slumped over a desk in a chair, curled on the side, drifting limp in water (slow loop, centred on the hips) |
+| `EnterCarFromLeft`, `ExitCarFromLeft`, `EnterCarFromRight`, `ExitCarFromRight` | ❌ | in and out of a car through the door: FromLeft = standing on the car's left, the seat to your right (a left-hand-drive driver); FromRight mirrored. Ends seated at `seatHips` (then `DriveCar`); `carFloorAbove`, `roofEdge` in extras |
+| `OpenTrunk`, `SearchTrunk`, `CloseTrunk` | ❌ / ✅ / ❌ | behind a car: lift the lid (`latchHeight` → `lidOpenHeight`), rummage leaning in, pull it shut |
+| `SearchLow`, `SearchHigh` | ✅ | kneeling at a crate / bag / body on the floor; standing at a shelf |
+| `PourCan`, `PullStartCord` | ❌ | pour from a fuel can into a filler (`fillerHeight`); two pulls on a generator / outboard cord |
+| `FillBottle` | ❌ | kneel at water, dip a bottle, lift it |
+| `BandageArm`, `BandageLeg` | ✅ | wrapping the left forearm (standing) / the left shin (kneeling) |
+| `StirPot`, `WarmHands`, `CatchBreath` | ✅ | squatting by a campfire stirring a pot / warming the hands; bent over, hands on the knees, panting |
 | `RestPose` | ✅ | the bind pose |
 
 **Arm / leg spread** (Body shape → Arm spread, Leg spread, or ↔ Auto-fit): wide bodies would have
@@ -221,6 +228,12 @@ where the hands or feet are placed on something (guns, tools, wheels, chairs, sa
 ladders) are never changed, so their grips stay exact. Auto-fit measures the body: hanging elbows
 clear the waist and belly, hands clear the hips, knees and inner thighs clear each other (arms up to
 30°, legs up to 9°). At 0 the clips are exactly as built.
+
+**Planted feet** (Export settings → Plant feet, on by default; `--free-feet` in the CLI turns it off):
+in every clip where the feet are meant to stay put (idles, gestures, aiming, tools, carrying,
+sitting…), both feet are pinned exactly where they start and the knees take up the hips' sway and
+breathing, so nothing slides. Clips that move the feet on purpose (walks, runs, turns, kicks,
+climbs, ledges, falls, deaths, hits) are left exactly as they are. Off = the clips as they were.
 
 Baked at 30 fps, `LINEAR` interpolation, then **keyframe-reduced** (keys that linear interpolation
 reproduces within 0.15° / 0.5 mm are dropped; first and last keys always kept so loops stay

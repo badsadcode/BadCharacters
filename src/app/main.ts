@@ -30,7 +30,7 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 let recipe: CharacterRecipe = ((h) => (h && (h as unknown as { kind?: string }).kind !== 'creature' ? h : null))(loadFromHash()) ?? PRESETS[0].recipe();
 let character: Character;
 let clipName = 'Idle';
-const toggles = { skeleton: false, wire: false, sockets: false, turn: true };
+const toggles = { skeleton: false, wire: false, sockets: false, turn: false };
 let lineup = false;
 let mode: 'characters' | 'creatures' | 'rig' = 'characters';
 let creature: CreatureRecipe = randomCreature('megalodon', 1);
@@ -977,6 +977,8 @@ function buildUI() {
   propsIn.addEventListener('change', () => (recipe.mesh.exportProps = propsIn.checked));
   const splitIn = $<HTMLInputElement>('in-split');
   splitIn.addEventListener('change', () => ((recipe.mesh.splitGarments = splitIn.checked), changed()));
+  const plantIn = $<HTMLInputElement>('in-plant');
+  plantIn.addEventListener('change', () => ((recipe.mesh.plantFeet = plantIn.checked), changed()));
   const lodsIn = $<HTMLInputElement>('in-lods');
   lodsIn.addEventListener('change', () => (recipe.mesh.lods = lodsIn.checked));
   pose.addEventListener('change', () => ((recipe.rig.restPose = pose.value as 'T' | 'A'), changed()));
@@ -991,6 +993,7 @@ function buildUI() {
     propsIn.checked = !!recipe.mesh.exportProps;
     splitIn.checked = !!recipe.mesh.splitGarments;
     lodsIn.checked = !!recipe.mesh.lods;
+    plantIn.checked = recipe.mesh.plantFeet !== false;
   });
 
   // section re-rolls
