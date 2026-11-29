@@ -187,6 +187,14 @@ Your own models can also be attached in the studio and exported with the charact
 | `CarryLantern`, `CarryLanternWalk` | ✅ | a lantern held up by its bail in the left hand, out in front at shoulder height (also an upper-body layer) |
 | `RestPose` | ✅ | the bind pose |
 
+**Arm / leg spread** (Body shape → Arm spread, Leg spread, or ↔ Auto-fit): wide bodies would have
+hanging arms and walking legs pass through them, so the upper arms / thighs swing out to the sides
+in every clip, as much as the limb is hanging (raised arms and seated thighs are left alone). Clips
+where the hands or feet are placed on something (guns, tools, wheels, chairs, saddles, doors,
+ladders) are never changed, so their grips stay exact. Auto-fit measures the body: hanging elbows
+clear the waist and belly, hands clear the hips, knees and inner thighs clear each other (arms up to
+30°, legs up to 9°). At 0 the clips are exactly as built.
+
 Baked at 30 fps, `LINEAR` interpolation, then **keyframe-reduced** (keys that linear interpolation
 reproduces within 0.15° / 0.5 mm are dropped; first and last keys always kept so loops stay
 seamless). Rotation channels on every bone, `Hips` translation, and a `BowString` translation track

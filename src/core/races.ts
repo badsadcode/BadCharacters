@@ -175,6 +175,7 @@ export const SHAPE_SLIDERS = [
   ['upperArms', 'Upper arms (biceps)', 'Arms'],
   ['forearms', 'Forearms', 'Arms'],
   ['handSize', 'Hand size', 'Arms'],
+  ['armSpread', 'Arm spread (animations)', 'Arms'],
   ['legThickness', 'Leg thickness', 'Legs'],
   ['thighs', 'Thighs', 'Legs'],
   ['calves', 'Calves', 'Legs'],
@@ -182,6 +183,7 @@ export const SHAPE_SLIDERS = [
   ['footSize', 'Foot size', 'Legs'],
   ['footWidth', 'Foot width', 'Legs'],
   ['joints', 'Joints (bony ↔ chunky)', 'Legs'],
+  ['legSpread', 'Leg spread (animations)', 'Legs'],
   ['neckLength', 'Neck length', 'Head'],
   ['neckThickness', 'Neck thickness', 'Head'],
   ['headWidth', 'Head width', 'Head'],
@@ -219,6 +221,9 @@ export const HEAD_PRESETS: Record<string, { label: string; shape: Shape }> = {
   narrow: { label: 'Narrow', shape: { headWidth: -0.5, headDepth: 0.2, jaw: -0.3, cheekbones: -0.3, headLength: 0.3 } },
   longskull: { label: 'Long skull', shape: { skullBack: 1, headLength: 0.3, brow: 0.3 } },
 };
+
+/** degrees at ±1 on the arm / leg spread sliders */
+export const SPREAD = { arms: 30, legs: 9 };
 
 /** slider value, clamped, with an optional race default added (posture) */
 export const sv = (s: Shape | undefined, k: ShapeKey) => Math.max(-1, Math.min(1, s?.[k] ?? 0));

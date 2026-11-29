@@ -13,7 +13,8 @@ import { generateCreature, CreatureRecipe } from '../creatures/generate';
 import { randomCreature, SPECIES, SpeciesId } from '../creatures/species';
 import { solitudeProfile } from '../creatures/solitude';
 import { PRESETS } from '../core/presets';
-import { HEAD_KEYS, HEAD_PRESETS, RaceId, RACES, SHAPE_SLIDERS } from '../core/races';
+import { HEAD_KEYS, HEAD_PRESETS, RaceId, RACES, SHAPE_SLIDERS, SPREAD } from '../core/races';
+import { autoSpread } from '../core/spread';
 import { PATTERNS, PatternId } from '../core/patterns';
 import { createRigMode } from './rigmode';
 import { CLIP_CATEGORIES, clipCategory } from '../core/categories';
@@ -645,6 +646,24 @@ function buildUI() {
       h.className = 'subhead';
       h.textContent = grp;
       shp.appendChild(h);
+      if (grp === 'Arms') {
+        // arm / leg spread: work out how far this body needs its limbs out so they clear it
+        const b = document.createElement('button');
+        b.className = 'btn';
+        b.style.width = '100%';
+        b.style.margin = '4px 0';
+        b.textContent = '↔ Auto-fit arm & leg spread';
+        b.title = 'Sets the two spread sliders so hanging arms clear the hips and belly, and the thighs clear each other, in every animation';
+        b.addEventListener('click', () => {
+          if (!character) return;
+          const a = autoSpread(character.skeleton, character.clips);
+          recipe.body.shape = { ...(recipe.body.shape ?? {}), armSpread: Math.min(1, a.arms / SPREAD.arms), legSpread: Math.min(1, a.legs / SPREAD.legs) };
+          syncAll();
+          changed();
+          toast(a.arms || a.legs ? `Arms out ${a.arms}°, legs out ${a.legs}°` : 'This body already clears: no spread needed');
+        });
+        shp.appendChild(b);
+      }
       if (grp === 'Head') {
         // head shapes: presets for the head sliders below (the rest of the body is left alone)
         const row = document.createElement('div');
