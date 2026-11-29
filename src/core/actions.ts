@@ -119,9 +119,12 @@ export function actionClips(sk: Skeleton, clips: Clip[], torso?: TorsoProfile): 
     const push = list.map((g, i): V3 => {
       // the fist around the grip point
       const best = sinkDir(torso!, wp, at[i], d.wristR * 1.3 + gap);
-      return scale(best.n, best.d);
+      // a hand only comes out as far as it sinks beyond what standing still does
+      return scale(best.n, Math.max(0, best.d - torso!.floor));
     });
-    const together = list.some((g) => g.slide) || (list.length > 1 && Math.hypot(...sub(at[0], at[1])) < 0.2 * d.H);
+    // one thing in both hands: a shaft, or the hands right next to each other (not just two
+    // hands hanging at the sides: those each come out their own way)
+    const together = list.some((g) => g.slide) || (list.length > 1 && Math.hypot(...sub(at[0], at[1])) < 0.08 * d.H);
     let moved = push;
     if (together) {
       const big = push.reduce((m, v) => (Math.hypot(...v) > Math.hypot(...m) ? v : m), [0, 0, 0] as V3);
@@ -603,7 +606,7 @@ export function actionClips(sk: Skeleton, clips: Clip[], torso?: TorsoProfile): 
     },
   });
   // ───────────────────────────────────────────────────────── everyday life (everyday.ts)
-  const kit = { sk, clips, grips, body, leg, drop, seatLegs, seatedHipY, restHipY };
+  const kit = { sk, clips, grips, body, leg, drop, seatLegs, seatedHipY, restHipY, roomy: !!torso };
   out.push(...locomotionClips(kit), ...everydayClips(kit), ...riverClips(kit), ...ledgeClips(kit), ...corpseClips(kit), ...survivalClips(kit));
   return out;
 }
@@ -611,12 +614,15 @@ export function actionClips(sk: Skeleton, clips: Clip[], torso?: TorsoProfile): 
 export interface Kit {
   sk: Skeleton;
   clips: Clip[];
-  grips: (pose: Pose, rot: Record<string, Quat>, list: Grip[]) => void;
+  /** `aware`: keep the arms out of the body (with arm room on; see grips in actionClips) */
+  grips: (pose: Pose, rot: Record<string, Quat>, list: Grip[], aware?: boolean) => void;
   body: (t: number, o: { yaw?: number; lean?: number; tilt?: number; hips?: V3; legs?: [[number, number, number?], [number, number, number?]]; head?: [number, number] }) => { rot: Record<string, Quat>; pose: Pose };
   leg: (th: number, kn: number, foot?: number) => [Quat, Quat, Quat];
   drop: (th: number, kn: number) => number;
   seatLegs: (rot: Record<string, Quat>, th: number, kn: number, spread?: number, foot?: number) => void;
   seatedHipY: (th: number, kn: number) => number;
   restHipY: number;
+  /** arm room is on: gestures may choose elbows that clear the body from the start */
+  roomy: boolean;
 }
 export type { Grip };

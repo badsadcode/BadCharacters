@@ -6,7 +6,7 @@
  * under the seated Hips. Every clip's props (seat height, table height…) are in `info`, which the
  * exporter writes into the animation's extras, so furniture can be placed without guessing.
  */
-import { add, DEG, lerp, norm, qChain, qMul, Quat, qx, qy, qz, QI, V3 } from './math';
+import { add, DEG, lerp, norm, qChain, qMul, qRotate, Quat, qx, qy, qz, QI, V3 } from './math';
 import { Clip, Pose, worldPose } from './anim';
 import type { Grip, Kit } from './actions';
 
@@ -20,7 +20,12 @@ const key = (times: number[], vals: number[], t: number) => {
 const mix = (a: V3, b: V3, k: number): V3 => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
 
 export function everydayClips(kit: Kit): Clip[] {
-  const { sk, clips, grips, seatLegs, restHipY } = kit;
+  const { sk, clips, seatLegs, restHipY } = kit;
+  // gestures and everyday actions keep the arms out of the body (with arm room on)
+  const grips: Kit['grips'] = (pose, rot, list) => kit.grips(pose, rot, list, true);
+  /** with arm room: a hand coming up to the face keeps its elbow out to the side and a little
+   *  forward from the start (down and back, the default, runs it into a wide chest or belly) */
+  const liftElbow: V3 | undefined = kit.roomy ? [0.75, -0.6, 0.25] : undefined;
   const d = sk.dims;
   const u = d.u;
   const H = d.H;
@@ -87,7 +92,8 @@ export function everydayClips(kit: Kit): Clip[] {
     const lean = 34 * Math.sin(Math.PI * Math.min(1, k * 1.1));
     const { rot, pose } = sitPose(t, k, lean);
     const reach = key([0, 0.4, 1.1, sitT], [0, 0.3, 1, 1], t);
-    grips(pose, rot, blendGrips(hanging(pose), onThighs(pose), reach));
+    // sitting down and standing up are hands on thighs and a chair: left as they were
+    kit.grips(pose, rot, blendGrips(hanging(pose), onThighs(pose), reach), false);
     return pose;
   };
   out.push({ name: 'SitDown', duration: sitT, loop: false, sample: sitDown, info: chairInfo });
@@ -119,7 +125,7 @@ export function everydayClips(kit: Kit): Clip[] {
     const at = mix(from, add(m, [-0.02 * u, -0.05 * u * (1 - cup), 0.04 * u + 0.02 * u * cup]), k);
     // spoon: tip toward the bowl, then toward the mouth; cup: upright, then tipped toward the face
     const axis: V3 = cup ? norm(mix([0, 1, 0.05], [0, 0.55, -0.8], k * cup)) : norm(mix([0.25, -0.5, 0.8], [0.45, 0.2, -0.85], k));
-    return { side: -1, at, world: true, axis, fingers: cup ? [1, 0, 0] : [0.3, -1, 0] };
+    return { side: -1, at, world: true, axis, fingers: cup ? [1, 0, 0] : [0.3, -1, 0], elbow: liftElbow };
   };
   /** the free hand resting on the table (world) */
   const onTable = (pose: Pose, s: 1 | -1, x: number, z: number): Grip => {
@@ -233,7 +239,7 @@ export function everydayClips(kit: Kit): Clip[] {
       const g = (s: 1 | -1, p: number): Grip => {
         const a = Math.max(0, Math.sin(ph * 2 + p));
         const open = Math.sin(ph * 3 + p);
-        return { side: s, at: [ucP[0] + s * (0.14 + 0.06 * open) * u, ucP[1] - (0.3 - 0.14 * a) * u, ucP[2] + (0.18 + 0.1 * a) * u], world: true, axis: [-s * 0.2, 0.9, 0.3], fingers: [s * 0.4 * open, -0.2, 1] };
+        return { side: s, at: [ucP[0] + s * (0.14 + 0.06 * open) * u, ucP[1] - (0.3 - 0.14 * a) * u, ucP[2] + ((kit.roomy ? 0.26 : 0.18) + 0.1 * a) * u], world: true, axis: [-s * 0.2, 0.9, 0.3], fingers: [s * 0.4 * open, -0.2, 1] };
       };
       grips(pose, rot, [g(1, 0), g(-1, 2.2)]);
       return pose;
@@ -321,15 +327,34 @@ export function everydayClips(kit: Kit): Clip[] {
         const rot: Record<string, Quat> = { ...b.rot };
         const pose: Pose = { ...b, rot };
         const g = hands(t, rot, pose);
-        if (g.length) grips(pose, rot, g);
+        // arms raised overhead never cross the body, and sit right at the top edge of the measured
+        // torso where arm room would only make the elbows flicker: left as they were
+        if (g.length) kit.grips(pose, rot, g, name !== 'Stretch');
         return pose;
       },
     };
   };
   const C = (x: number, y: number, z: number): V3 => [x * u, y * u, d.chestHD + z * u];
   const wave = (t: number, T: number, k = 1) => Math.sin((t / T) * TAU * k);
+  const ease01 = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
   /** a fist / relaxed hand: thumb up, fingers forward (chest frame) */
   const relaxed = (s: 1 | -1, at: V3, fingers: V3 = [0, -0.3, 1]): Grip => ({ side: s, at, axis: [-s * 0.3, 0.9, 0.2], fingers });
+  /**
+   * with arm room: a gesture that starts from the hanging hand starts where the hand really hangs
+   * (beside the hip), not near the middle of the body, where a wide belly would swallow it. The
+   * grip `g` (chest frame) is blended in from there by k; without arm room, `g` as it was.
+   */
+  const fromHanging = (pose: Pose, g: Grip, gStart: Grip, k: number): Grip => {
+    if (!kit.roomy) return { ...gStart, at: mix(gStart.at, g.at, k), axis: mix(gStart.axis, g.axis, k), fingers: mix(gStart.fingers, g.fingers, k) };
+    const wp = worldPose(sk, pose);
+    const ucP = wp.pos[sk.index.UpperChest];
+    const ucR = wp.rot[sk.index.UpperChest];
+    const W = (v: V3) => qRotate(ucR, v);
+    const h = hanging(pose).find((x) => x.side === g.side)!;
+    // the hand travels in an arc out in front of the body, not straight through it
+    const arc = qRotate(ucR, [0, 0, 0.1 * u * Math.sin(Math.PI * Math.min(1, k))]);
+    return { ...g, world: true, at: add(mix(h.at, add(ucP, W(g.at)), k), arc), axis: mix(W(gStart.axis), W(g.axis), k), fingers: mix(W(gStart.fingers), W(g.fingers), k) };
+  };
 
   // arms folded across the chest; the right forearm on top
   const folded = (): Grip[] => [
@@ -369,17 +394,21 @@ export function everydayClips(kit: Kit): Clip[] {
     return folded();
   }, { info: { wallBehindZ: -(d.chestHD + 0.12 * u) } }));
   // pointing ahead and up a little, then lowering the arm
-  out.push(gesture('Point', 1.8, false, (t, rot) => {
-    const k = Math.sin(Math.PI * Math.min(1, t / 1.8)) ** 0.5;
+  out.push(gesture('Point', 1.8, false, (t, rot, pose) => {
+    let k = Math.sin(Math.PI * Math.min(1, t / 1.8)) ** 0.5;
+    // with arm room: eased in and out, from the hand as it really hangs
+    if (kit.roomy) k *= ease01(Math.min(t, 1.8 - t) / 0.25);
     rot.Head = qMul(qy(-8 * k * DEG), rot.Head ?? QI);
-    return [{ side: -1, at: C(lerp(-0.1, -0.15, k), lerp(-0.45, 0.08, k), lerp(-0.1, 0.55, k)), axis: [0.1, 0.9, 0.2], fingers: [0, lerp(-1, 0.05, k), lerp(0, 1, k)] }];
+    const point = (kk: number): Grip => ({ side: -1, at: C(lerp(-0.1, -0.15, kk), lerp(-0.45, 0.08, kk), lerp(-0.1, 0.55, kk)), axis: [0.1, 0.9, 0.2], fingers: [0, lerp(-1, 0.05, kk), lerp(0, 1, kk)], elbow: liftElbow });
+    return [kit.roomy ? fromHanging(pose, point(1), point(0), k) : point(k)];
   }));
   // shrug: shoulders up, palms up and out
-  out.push(gesture('Shrug', 1.5, false, (t, rot) => {
+  out.push(gesture('Shrug', 1.5, false, (t, rot, pose0) => {
     const k = Math.sin(Math.PI * Math.min(1, t / 1.5));
     for (const s of [1, -1]) rot[s > 0 ? 'LeftShoulder' : 'RightShoulder'] = qz(s * 12 * k * DEG);
     rot.Head = qMul(qz(8 * k * DEG), rot.Head ?? QI);
-    return ([1, -1] as const).map((s) => ({ side: s, at: C(s * lerp(0.12, 0.27, k), lerp(-0.42, -0.24, k), lerp(-0.05, 0.12, k)), axis: [s * 0.2, 0.1, 1], fingers: [s * 0.9, 0.4 * k, 0.3] }));
+    // from the hanging hands (start) to palms up, out to the sides (end)
+    return ([1, -1] as const).map((s) => fromHanging(pose0, { side: s, at: C(s * 0.27, -0.24, 0.12), axis: [s * 0.2, 0.1, 1], fingers: [s * 0.9, 0.4, 0.3] }, { side: s, at: C(s * 0.12, -0.42, -0.05), axis: [s * 0.2, 0.1, 1], fingers: [s * 0.9, 0, 0.3] }, k));
   }));
   out.push(gesture('Clap', 0.55, true, (t) => {
     const open = 0.5 + 0.5 * Math.cos((t / 0.55) * TAU);
@@ -401,7 +430,9 @@ export function everydayClips(kit: Kit): Clip[] {
     const wp = worldPose(sk, pose);
     const sh = wp.pos[sk.index.RightUpperArm];
     const from: V3 = [sh[0] + 0.03 * u, sh[1] - 0.42 * u, sh[2] + 0.05 * u];
-    return [{ side: -1, at: mix(from, [m[0], m[1], m[2] + 0.03 * u], k), world: true, axis: [0.9, 0.1, 0.1], fingers: mix([0, -1, 0], [0, 0.2, -1], k) }];
+    // with arm room the hand comes up in an arc in front of the chest (a straight line cuts through it)
+    const arc = kit.roomy ? qRotate(wp.rot[sk.index.UpperChest], [0, 0, 0.14 * u * Math.sin(Math.PI * k)]) : ([0, 0, 0] as V3);
+    return [{ side: -1, at: add(mix(from, [m[0], m[1], m[2] + 0.03 * u], k), arc), world: true, axis: [0.9, 0.1, 0.1], fingers: mix([0, -1, 0], [0, 0.2, -1], k), elbow: liftElbow }];
   }));
   // scratching the back of the head
   out.push(gesture('ScratchHead', 2, true, (t, rot, pose) => {
@@ -412,17 +443,21 @@ export function everydayClips(kit: Kit): Clip[] {
     return [{ side: -1, at: [head[0] - d.headHW * 0.75, head[1] + d.headH * 0.45 + sc, head[2] - d.headHD * 0.1], world: true, axis: [0, 0.2, 1], fingers: [0.6, 0.7, 0] }];
   }));
   // checking a wristwatch on the left wrist
-  out.push(gesture('CheckWatch', 2.2, false, (t, rot) => {
-    const k = Math.sin(Math.PI * Math.min(1, t / 2.2)) ** 0.5;
+  out.push(gesture('CheckWatch', 2.2, false, (t, rot, pose) => {
+    let k = Math.sin(Math.PI * Math.min(1, t / 2.2)) ** 0.5;
+    // with arm room: eased in and out (the square root starts and ends with a jerk), from the
+    // hand as it really hangs
+    if (kit.roomy) k *= ease01(Math.min(t, 2.2 - t) / 0.25);
     rot.Head = qMul(qChain(qx(18 * k * DEG), qy(10 * k * DEG)), rot.Head ?? QI);
-    return [{ side: 1, at: C(lerp(0.18, 0.06, k), lerp(-0.45, -0.12, k), lerp(-0.05, 0.22, k)), axis: [-1, 0.2, 0.3], fingers: [0, lerp(-1, -0.2, k), lerp(0, 1, k)] }];
+    const watch = (kk: number): Grip => ({ side: 1, at: C(lerp(0.18, 0.06, kk), lerp(-0.45, -0.12, kk), lerp(-0.05, 0.22, kk)), axis: [-1, 0.2, 0.3], fingers: [0, lerp(-1, -0.2, kk), lerp(0, 1, kk)], elbow: liftElbow });
+    return [kit.roomy ? fromHanging(pose, watch(1), watch(0), k) : watch(k)];
   }));
   // knocking on a door ahead: three raps
-  out.push(gesture('KnockDoor', 1.6, false, (t, rot) => {
+  out.push(gesture('KnockDoor', 1.6, false, (t, rot, pose) => {
     const reach = Math.min(1, t / 0.35) * Math.min(1, (1.6 - t) / 0.35);
     const rap = Math.max(0, Math.sin(Math.max(0, t - 0.35) * Math.PI * 2 * 2.6)) * (t > 0.35 && t < 1.25 ? 1 : 0);
     rot.Head = qMul(qx(-4 * DEG), rot.Head ?? QI);
-    return [{ side: -1, at: C(-0.05, lerp(-0.45, 0.12, reach), lerp(-0.1, 0.36 - 0.05 * rap, reach)), axis: [0.4, 0.9, 0], fingers: [0.3, 0, 1] }];
+    return [fromHanging(pose, { side: -1, at: C(-0.05, 0.12, 0.36 - 0.05 * rap), axis: [0.4, 0.9, 0], fingers: [0.3, 0, 1] }, { side: -1, at: C(-0.05, -0.45, -0.1), axis: [0.4, 0.9, 0], fingers: [0.3, 0, 1] }, reach)];
   }, { info: { doorAheadZ: d.chestHD + 0.42 * u } }));
   // phone: at the ear (call) or held in front, thumbs typing (text)
   out.push(gesture('PhoneCall', 4, true, (t, rot, pose) => {
@@ -431,7 +466,7 @@ export function everydayClips(kit: Kit): Clip[] {
     const head = wp.pos[sk.index.Head];
     const free = 0.5 + 0.5 * wave(t, 4, 2);
     return [
-      { side: -1, at: [head[0] - d.headHW * 1.05, head[1] + d.headH * 0.3, head[2] + d.headHD * 0.25], world: true, axis: [0.1, 0.95, 0.2], fingers: [0.9, 0, 0.3] },
+      { side: -1, at: [head[0] - d.headHW * 1.05, head[1] + d.headH * 0.3, head[2] + d.headHD * 0.25], world: true, axis: [0.1, 0.95, 0.2], fingers: [0.9, 0, 0.3], elbow: liftElbow },
       relaxed(1, C(0.18, lerp(-0.4, -0.22, free), lerp(-0.02, 0.14, free))),
     ];
   }));

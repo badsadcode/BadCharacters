@@ -250,15 +250,27 @@ itself. Off = the clips as they were.
 
 **Arm room** (Animations panel → Fixes → Arm room, on by default; `--no-arm-room` in the CLI turns it
 off): the tool and fighting clips (punches, kicks, sword, staff, axe, shovel, saw, hammer, welding,
-fishing) keep the arms out of the body as it really is. The torso is measured from the character's
-own mesh (clothes, armour, belly and the Boxy style's corners included; `src/core/torso.ts`), then:
-a hand that would land on or inside it comes out to its surface (both hands together on a shaft, so
-the tool stays in both); the elbow bends toward the body's surface normal as much as the arm would
-sink (a smooth blend, so no pops); and a few key poses (sword follow-through, staff and axe swings,
-fishing) are held a little further out. Body twist re-places the arms with the same rule. Measured
-over the group, the depth the arms sink drops by 70–80% (realistic, fat, blocky with arms out,
-boxy); punches, kicks, swords and hammering come out clear. Off = the clips exactly as they were
-(checked pose by pose).
+fishing) and the gestures and everyday actions (eating, drinking, talking, pointing, shrugging,
+checking a watch, knocking, the phone, pockets, crossed arms, reading…) keep the arms out of the body
+as it really is. The torso is measured from the character's own mesh (clothes, armour, belly and the
+Boxy style's corners included; `src/core/torso.ts`), sliced by height from the hips to the shoulders
+and blended smoothly between slices. Then:
+
+- a hand that would land inside the body comes out to its surface (both hands together on a shaft,
+  so the tool stays in both);
+- the elbow bends toward the body's surface normal as much as the arm would sink (a smooth blend,
+  so no pops; an arm reaching straight out over the body lifts its elbow instead);
+- a few key poses are held a little further out (sword follow-through, staff and axe swings,
+  fishing, talking), hands rising to the face keep their elbows out to the side, and one-handed
+  gestures start from where the hand really hangs;
+- Body twist re-places the arms with the same rule.
+
+An arm hanging beside the chest touches it under the armpit: that is how bodies look, so arm room
+only acts on sinking beyond what standing still does. Left as they were: Stretch (arms overhead) and
+sitting down / standing up (hands on the thighs). Measured as depth beyond standing still, summed
+over each group, the arms sink well under half as much as before on realistic, fat, blocky and boxy
+bodies; punches, kicks, sword thrusts and overheads, hammering, eating, drinking and reading come
+out clear; elbows move about as fast as before (no snapping). Off = the clips exactly as they were.
 
 Baked at 30 fps, `LINEAR` interpolation, then **keyframe-reduced** (keys that linear interpolation
 reproduces within 0.15° / 0.5 mm are dropped; first and last keys always kept so loops stay

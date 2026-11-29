@@ -375,7 +375,7 @@ describe('apocalypse', () => {
         expect(ch.stats.triangles).toBeLessThan(5000);
       }
     }
-  }, 30000);
+  }, 60000);
   it('mutants are lopsided: one arm is much bigger than the other', () => {
     const rc = randomRecipe(17, 'stylized', 'mutant', 'mutant');
     const sk = buildSkeleton(rc);

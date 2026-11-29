@@ -28,6 +28,13 @@ interface BoneProfile {
 }
 export interface TorsoProfile {
   bones: BoneProfile[];
+  /** the character's height, for scale */
+  height: number;
+  /**
+   * how deep a hanging arm already sits in the side of the chest when standing still (the armpit
+   * contact every body has): arm room only acts on sinking beyond this. Set by `idleFloor`.
+   */
+  floor: number;
 }
 
 /**
@@ -38,6 +45,7 @@ export function torsoProfile(sk: Skeleton, meshes: MeshData[]): TorsoProfile {
   const tIdx = TORSO.map((n) => sk.index[n]);
   const armBones = new Set(sk.bones.map((b, i) => (/(Shoulder|UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/.test(b.name) ? i : -1)).filter((i) => i >= 0));
   const pts: V3[][] = tIdx.map(() => []);
+  const joints = tIdx.map((i) => sk.bones[i].world[1]);
   const shoulders = ['LeftUpperArm', 'RightUpperArm'].map((n) => sk.bones[sk.index[n]].world);
   const capR = sk.dims.upperArmR * 2.2;
   for (const m of meshes) {
@@ -55,30 +63,36 @@ export function torsoProfile(sk: Skeleton, meshes: MeshData[]): TorsoProfile {
           best = j;
         }
       }
-      const ti = tIdx.indexOf(best);
-      if (ti < 0 || arm > 0.15) continue;
+      if (!tIdx.includes(best) || arm > 0.15) continue;
       // the shoulder caps belong to the arms' swing, not the torso: an upper arm hanging beside
       // the chest is touching it, not inside it
       const px = m.positions[v * 3];
       const py = m.positions[v * 3 + 1];
       const pz = m.positions[v * 3 + 2];
       if (shoulders.some((c) => Math.hypot(px - c[0], py - c[1], pz - c[2]) < capR)) continue;
-      const b = sk.bones[best].world;
-      pts[ti].push([m.positions[v * 3] - b[0], m.positions[v * 3 + 1] - b[1], m.positions[v * 3 + 2] - b[2]]);
+      // sliced by HEIGHT: each torso bone covers from its own joint up to the next one (by weight,
+      // the spine and chest would each own a single ring, leaving the waist and belly unmeasured)
+      let ti = 0;
+      while (ti + 1 < tIdx.length && py >= joints[ti + 1]) ti++;
+      const b = sk.bones[tIdx[ti]].world;
+      pts[ti].push([px - b[0], py - b[1], pz - b[2]]);
     }
   }
   const bones: BoneProfile[] = [];
   tIdx.forEach((bi, ti) => {
     const P = pts[ti];
     if (P.length < 8) return;
-    let y0 = Infinity;
-    let y1 = -Infinity;
+    // the slice runs from this joint to the next (the bottom one down to the lowest vertex, the
+    // top one up to the highest), so the slices meet with no gaps between them
+    let y0 = ti === 0 ? Infinity : 0;
+    let y1 = ti === tIdx.length - 1 ? -Infinity : joints[ti + 1] - joints[ti];
     for (const p of P) {
-      y0 = Math.min(y0, p[1]);
-      y1 = Math.max(y1, p[1]);
+      if (ti === 0) y0 = Math.min(y0, p[1]);
+      if (ti === tIdx.length - 1) y1 = Math.max(y1, p[1]);
     }
     const r = Array.from({ length: YBINS }, () => new Array(ANG).fill(0));
     for (const p of P) {
+      if (p[1] < y0 || p[1] > y1) continue;
       const yb = Math.min(YBINS - 1, Math.floor(((p[1] - y0) / Math.max(1e-6, y1 - y0)) * YBINS));
       const ab = angBin(p[0], p[2]);
       r[yb][ab] = Math.max(r[yb][ab], Math.hypot(p[0], p[2]));
@@ -104,7 +118,7 @@ export function torsoProfile(sk: Skeleton, meshes: MeshData[]): TorsoProfile {
         for (let a = 0; a < ANG; a++) if (row[a] === 0) row[a] = Math.max(row[(a + 1) % ANG], row[(a + ANG - 1) % ANG]) * 0.999;
     bones.push({ bone: bi, y0, y1, r });
   });
-  return { bones };
+  return { bones, height: sk.dims.H, floor: 0 };
 }
 
 const angBin = (x: number, z: number) => {
@@ -112,31 +126,60 @@ const angBin = (x: number, z: number) => {
   return ((Math.round((a / (2 * Math.PI)) * ANG) % ANG) + ANG) % ANG;
 };
 
+/**
+ * The torso's radius at height y and angle (x, z) in a bone's frame, read smoothly: blended
+ * between the two nearest angle cells and the two nearest height slices (a staircase would make
+ * whatever depends on it jump from frame to frame).
+ */
+function radiusAt(b: BoneProfile, y: number, x: number, z: number): number {
+  const fy = Math.max(0, Math.min(YBINS - 1, ((y - b.y0) / Math.max(1e-6, b.y1 - b.y0)) * YBINS - 0.5));
+  const y0 = Math.floor(fy);
+  const y1 = Math.min(YBINS - 1, y0 + 1);
+  const ty = fy - y0;
+  const fa = (((Math.atan2(x, z) / (2 * Math.PI)) * ANG) % ANG + ANG) % ANG;
+  const a0 = Math.floor(fa) % ANG;
+  const a1 = (a0 + 1) % ANG;
+  const ta = fa - Math.floor(fa);
+  const row = (yy: number) => b.r[yy][a0] * (1 - ta) + b.r[yy][a1] * ta;
+  return row(y0) * (1 - ty) + row(y1) * ty;
+}
+
 /** how deep a ball sinks into the torso and which way is out (world); d 0 if clear */
 export function sinkDir(prof: TorsoProfile, wp: ReturnType<typeof worldPose>, p: V3, rad: number): { d: number; n: V3 } {
-  let best = { d: 0, n: [0, 0, 1] as V3 };
-  for (const b of prof.bones) {
+  // where two torso slices meet they're blended over a band either side of the joint (each slice
+  // reads its own outline, so a hard switch would make the depth jump as an arm crosses the joint)
+  const m = 0.025 * prof.height;
+  const last = prof.bones.length - 1;
+  const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+  let sw = 0;
+  let sd = 0;
+  let wBest = 0;
+  let n: V3 = [0, 0, 1];
+  prof.bones.forEach((b, i) => {
     const q = qRotate(inv(wp.rot[b.bone]), sub(p, wp.pos[b.bone]));
-    if (q[1] < b.y0 || q[1] > b.y1) continue;
-    const yb = Math.min(YBINS - 1, Math.floor(((q[1] - b.y0) / Math.max(1e-6, b.y1 - b.y0)) * YBINS));
+    // (the very bottom and top fade the same way, to nothing: see the scale below)
+    void last;
+    const lo = smooth((q[1] - (b.y0 - m)) / (2 * m));
+    const hi = 1 - smooth((q[1] - (b.y1 - m)) / (2 * m));
+    const w = lo * hi;
+    if (w <= 0) return;
     const r = Math.hypot(q[0], q[2]);
-    const d = b.r[yb][angBin(q[0], q[2])] + rad - r;
-    if (d > best.d) best = { d, n: qRotate(wp.rot[b.bone], r > 1e-6 ? [q[0] / r, 0, q[2] / r] : [0, 0, 1]) };
-  }
-  return best;
+    sw += w;
+    sd += w * (radiusAt(b, q[1], q[0], q[2]) + rad - r);
+    if (w > wBest) {
+      wBest = w;
+      n = qRotate(wp.rot[b.bone], r > 1e-6 ? [q[0] / r, 0, q[2] / r] : [0, 0, 1]);
+    }
+  });
+  // inside the torso the weights add up to 1; past its very top or bottom they fade to 0, and the
+  // depth with them (no cliff where the measured body ends)
+  const d = sw > 0 ? (sd / sw) * Math.min(1, sw) : 0;
+  return d > 0 ? { d, n } : { d: 0, n };
 }
 
 /** how deep a ball (centre p, radius rad) sinks into the torso, 0 if clear */
 export function sink(prof: TorsoProfile, wp: ReturnType<typeof worldPose>, p: V3, rad: number): number {
-  let worst = 0;
-  for (const b of prof.bones) {
-    const q = qRotate(inv(wp.rot[b.bone]), sub(p, wp.pos[b.bone]));
-    if (q[1] < b.y0 || q[1] > b.y1) continue;
-    const yb = Math.min(YBINS - 1, Math.floor(((q[1] - b.y0) / Math.max(1e-6, b.y1 - b.y0)) * YBINS));
-    const R = b.r[yb][angBin(q[0], q[2])];
-    worst = Math.max(worst, R + rad - Math.hypot(q[0], q[2]));
-  }
-  return worst;
+  return sinkDir(prof, wp, p, rad).d;
 }
 
 /** the arm as a few balls: [point, radius] */
@@ -174,17 +217,51 @@ export function armSink(sk: Skeleton, prof: TorsoProfile, pose: Pose, side: 1 | 
  */
 export function elbowRoom(sk: Skeleton, prof: TorsoProfile, pose: Pose, side: 1 | -1, wrist: V3, hand: Quat, pole: V3) {
   const S = side > 0 ? 'Left' : 'Right';
-  let was = norm(pole);
-  for (let pass = 0; pass < 3; pass++) {
+  const bones = [`${S}UpperArm`, `${S}LowerArm`, `${S}Hand`];
+  const start = bones.map((b) => pose.rot[b]);
+  const depth = () => {
     const now = worldPose(sk, pose);
     let deep = { d: 0, n: [0, 0, 1] as V3 };
     for (const [p, r] of armBalls(sk, S, now.pos[sk.index[`${S}UpperArm`]], now.pos[sk.index[`${S}LowerArm`]], now.pos[sk.index[`${S}Hand`]])) {
       const x = sinkDir(prof, now, p, r);
       if (x.d > deep.d) deep = x;
     }
-    const w = Math.min(1, deep.d / (0.04 * sk.dims.H));
+    return deep;
+  };
+  const d0 = depth().d;
+  let was = norm(pole);
+  for (let pass = 0; pass < 3; pass++) {
+    const deep = depth();
+    const w = Math.min(1, (deep.d - prof.floor) / (0.04 * sk.dims.H));
     if (w <= 0) break;
-    was = norm(add(scale(was, 1 - w), scale(deep.n, w)));
+    // a bend direction along the shoulder→wrist line is no direction at all (the elbow would
+    // flip): an arm reaching straight out over the body lifts its elbow instead
+    const sh = worldPose(sk, pose).pos[sk.index[`${S}UpperArm`]];
+    const ax = norm(sub(wrist, sh));
+    let n = deep.n;
+    const along = n[0] * ax[0] + n[1] * ax[1] + n[2] * ax[2];
+    if (Math.abs(along) > 0.8) {
+      const upAlong = ax[1];
+      n = norm([-ax[0] * upAlong, 1 - ax[1] * upAlong, -ax[2] * upAlong]);
+    }
+    const next = norm(add(scale(was, 1 - w), scale(n, w)));
+    if (Math.abs(next[0] * ax[0] + next[1] * ax[1] + next[2] * ax[2]) > 0.9) break;
+    was = next;
     solveArm(sk, pose, side, wrist, hand, pose.rot, [was[0] * side, was[1], was[2]]);
   }
+  // never worse than doing nothing
+  const d1 = depth().d;
+  if (d1 > d0 + 1e-4) bones.forEach((b, i) => (pose.rot[b] = start[i]));
+}
+
+
+/** measure (and store in prof.floor) how deep the arms sit in the torso while standing still */
+export function idleFloor(sk: Skeleton, prof: TorsoProfile, idle: { duration: number; sample: (t: number) => Pose }): number {
+  let f = 0;
+  for (let i = 0; i < 8; i++) {
+    const p = idle.sample((i / 8) * idle.duration);
+    f = Math.max(f, armSink(sk, prof, p, 1), armSink(sk, prof, p, -1));
+  }
+  prof.floor = f;
+  return f;
 }
