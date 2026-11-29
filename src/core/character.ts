@@ -20,6 +20,7 @@ import { withInteractions } from './interact';
 import { spreadClips } from './spread';
 import { plantStationaryFeet } from './ik';
 import { twistClips } from './twist';
+import { torsoProfile } from './torso';
 import { SPREAD, sv } from './races';
 import { buildWeapon, BuiltWeapon } from '../weapons/badgun';
 
@@ -346,11 +347,14 @@ export function generateCharacter(recipe: CharacterRecipe): Character {
     return s + (p.rings.length - 1) * k * 2 + ((p.capStart ? 1 : 0) + (p.capEnd ? 1 : 0)) * k;
   }, 0);
   const vertices = primitives.reduce((s, p) => s + p.mesh.positions.length / 3, 0);
-  let clips = withInteractions(sk, buildClips(sk, { rightHandProp: rc.outfit.prop?.id }));
+  // arm room: tool and fighting clips keep the arms out of the body as it really is (measured from
+  // the mesh, clothes included); off = the clips as they were
+  const torso = rc.mesh.armRoom !== false ? torsoProfile(sk, primitives.map((p) => p.mesh)) : undefined;
+  let clips = withInteractions(sk, buildClips(sk, { rightHandProp: rc.outfit.prop?.id }), torso);
   // arm / leg spread: hanging limbs swing out so they don't pass through wide bodies (0 = as built)
   clips = spreadClips(sk, clips, SPREAD.arms * sv(rc.body.shape, 'armSpread'), SPREAD.legs * sv(rc.body.shape, 'legSpread'));
   // hips and torso turn toward the hands in work / fighting clips (hands and feet stay put); off = as they were
-  if (rc.mesh.bodyTwist !== false) clips = twistClips(sk, clips);
+  if (rc.mesh.bodyTwist !== false) clips = twistClips(sk, clips, torso);
   // feet that should stay put stay put (no sliding while the hips sway); off = the clips as they were
   if (rc.mesh.plantFeet !== false) clips = plantStationaryFeet(sk, clips);
   const weapon = recipe.weapon ? buildWeapon(recipe.weapon) : undefined;

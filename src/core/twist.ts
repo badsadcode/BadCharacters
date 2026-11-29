@@ -20,6 +20,7 @@ import { DEG, qMul, qy, QI, Quat, V3 } from './math';
 import type { Skeleton } from './skeleton';
 import { solveArm } from './hold';
 import { solveLeg } from './ik';
+import { elbowRoom, type TorsoProfile } from './torso';
 
 /** clips that get the twist, and how much of it (1 = full) */
 export const TWIST_CLIPS: Record<string, number> = {
@@ -77,7 +78,7 @@ function handSignal(sk: Skeleton, pose: Pose): number {
   return 0.5 * angle + lead;
 }
 
-export function twistClip(sk: Skeleton, clip: Clip, amount: number): Clip {
+export function twistClip(sk: Skeleton, clip: Clip, amount: number, torso?: TorsoProfile): Clip {
   let ref: number | undefined;
   const reference = () => {
     // looping clips twist about their average; one-shots start untwisted (no pop from the idle)
@@ -96,7 +97,7 @@ export function twistClip(sk: Skeleton, clip: Clip, amount: number): Clip {
       const before = worldPose(sk, p);
       // turn less if an arm couldn't reach its hand's old place any more (a stretched arm on a shovel)
       for (let i = 0; i < 6 && !reachable(sk, p, before, yaw); i++) yaw *= 0.7;
-      return turned(sk, p, before, yaw);
+      return turned(sk, p, before, yaw, torso);
     },
   };
 }
@@ -134,7 +135,7 @@ function turnBody(rot0: Record<string, Quat>, yaw: number): Record<string, Quat>
 }
 
 /** the turned pose with the feet and hands put back where they were */
-function turned(sk: Skeleton, p: Pose, before: ReturnType<typeof worldPose>, yaw: number): Pose {
+function turned(sk: Skeleton, p: Pose, before: ReturnType<typeof worldPose>, yaw: number, torso?: TorsoProfile): Pose {
   const at = (n: string) => before.pos[sk.index[n]];
   const rotOf = (n: string) => before.rot[sk.index[n]];
   const rot = turnBody(p.rot, yaw);
@@ -152,11 +153,13 @@ function turned(sk: Skeleton, p: Pose, before: ReturnType<typeof worldPose>, yaw
     const sh = now.pos[sk.index[`${S}UpperArm`]];
     const dir: V3 = [(e[0] - sh[0]) * side, e[1] - sh[1], e[2] - sh[2]];
     solveArm(sk, pose, side, at(`${S}Hand`), rotOf(`${S}Hand`), rot, dir);
+    // with arm room: the turned torso mustn't swing into the arm
+    if (torso) elbowRoom(sk, torso, pose, side, at(`${S}Hand`), rotOf(`${S}Hand`), [dir[0] * side, dir[1], dir[2]]);
   }
   return pose;
 }
 
 /** add the twist to every clip in TWIST_CLIPS (and leave the rest exactly as they are) */
-export function twistClips(sk: Skeleton, clips: Clip[]): Clip[] {
-  return clips.map((c) => (TWIST_CLIPS[c.name] && !c.mask ? twistClip(sk, c, TWIST_CLIPS[c.name]) : c));
+export function twistClips(sk: Skeleton, clips: Clip[], torso?: TorsoProfile): Clip[] {
+  return clips.map((c) => (TWIST_CLIPS[c.name] && !c.mask ? twistClip(sk, c, TWIST_CLIPS[c.name], torso) : c));
 }

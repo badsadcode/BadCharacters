@@ -248,6 +248,18 @@ grips and footing are unchanged. The list and amounts are `TWIST_CLIPS` in `src/
 every other clip is untouched. Walks and runs already counter-rotate hips and shoulders in the gait
 itself. Off = the clips as they were.
 
+**Arm room** (Animations panel → Fixes → Arm room, on by default; `--no-arm-room` in the CLI turns it
+off): the tool and fighting clips (punches, kicks, sword, staff, axe, shovel, saw, hammer, welding,
+fishing) keep the arms out of the body as it really is. The torso is measured from the character's
+own mesh (clothes, armour, belly and the Boxy style's corners included; `src/core/torso.ts`), then:
+a hand that would land on or inside it comes out to its surface (both hands together on a shaft, so
+the tool stays in both); the elbow bends toward the body's surface normal as much as the arm would
+sink (a smooth blend, so no pops); and a few key poses (sword follow-through, staff and axe swings,
+fishing) are held a little further out. Body twist re-places the arms with the same rule. Measured
+over the group, the depth the arms sink drops by 70–80% (realistic, fat, blocky with arms out,
+boxy); punches, kicks, swords and hammering come out clear. Off = the clips exactly as they were
+(checked pose by pose).
+
 Baked at 30 fps, `LINEAR` interpolation, then **keyframe-reduced** (keys that linear interpolation
 reproduces within 0.15° / 0.5 mm are dropped; first and last keys always kept so loops stay
 seamless). Rotation channels on every bone, `Hips` translation, and a `BowString` translation track

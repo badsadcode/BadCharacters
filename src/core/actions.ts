@@ -18,6 +18,7 @@ import { riverClips } from './river';
 import { ledgeClips } from './ledge';
 import { corpseClips } from './corpses';
 import { survivalClips } from './survival';
+import { elbowRoom, sinkDir, type TorsoProfile } from './torso';
 
 const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 /** smoothed keyframes for numbers */
@@ -46,7 +47,7 @@ interface Grip {
   slide?: boolean;
 }
 
-export function actionClips(sk: Skeleton, clips: Clip[]): Clip[] {
+export function actionClips(sk: Skeleton, clips: Clip[], torso?: TorsoProfile): Clip[] {
   const d = sk.dims;
   const u = d.u;
   const thighLen = d.hipY - d.kneeY;
@@ -65,12 +66,17 @@ export function actionClips(sk: Skeleton, clips: Clip[]): Clip[] {
     [rot.RightUpperLeg, rot.RightLowerLeg, rot.RightFoot] = r;
   };
 
-  /** solve hands onto tools/targets given in the upper-chest frame of `pose` */
-  const grips = (pose: Pose, rot: Record<string, Quat>, list: Grip[]) => {
+  /**
+   * solve hands onto tools/targets given in the upper-chest frame of `pose`. With `aware` (and the
+   * measured torso), the arms keep out of the body: see `roomFor` below.
+   */
+  const grips = (pose: Pose, rot: Record<string, Quat>, list: Grip[], aware = false) => {
     const wp: WP = worldPose(sk, { ...pose, rot });
     const ucP = wp.pos[sk.index.UpperChest];
     const ucR = wp.rot[sk.index.UpperChest];
-    for (const g of list) {
+    const room = aware && torso ? roomFor(wp, list) : undefined;
+    for (const [gi, g0] of list.entries()) {
+      const g: Grip = room ? { ...g0, at: room.at[gi], world: true, axis: room.axis[gi], fingers: room.fingers[gi] } : g0;
       const R = g.world ? QI : ucR;
       const axis = norm(qRotate(R, g.axis));
       let fingers = qRotate(R, g.fingers);
@@ -92,8 +98,36 @@ export function actionClips(sk: Skeleton, clips: Clip[]): Clip[] {
           palm = add(palm, scale(axis, k));
         }
       }
-      solveArm(sk, { ...pose, rot }, g.side, sub(palm, qRotate(hand, palmOff(g.side))), hand, rot, g.elbow);
+      const wrist = sub(palm, qRotate(hand, palmOff(g.side)));
+      solveArm(sk, { ...pose, rot }, g.side, wrist, hand, rot, g.elbow);
+      if (room) {
+        elbowRoom(sk, torso!, { ...pose, rot }, g.side, wrist, hand, g.elbow ? [g.elbow[0] * g.side, g.elbow[1], g.elbow[2]] : [g.side * 0.45, -1, -0.25]);
+      }
     }
+  };
+  /**
+   * Hands that would land on or inside the body (a wide chest, a belly, armour) come out to its
+   * surface plus a little room; when the hands hold one thing (a shaft, both hands close together)
+   * they all move together so the tool stays in both. Returns the grips in world space.
+   */
+  const roomFor = (wp: WP, list: Grip[]) => {
+    const ucP = wp.pos[sk.index.UpperChest];
+    const ucR = wp.rot[sk.index.UpperChest];
+    const W = (g: Grip, v: V3) => (g.world ? v : qRotate(ucR, v));
+    const at = list.map((g) => (g.world ? g.at : add(ucP, qRotate(ucR, g.at))));
+    const gap = 0.012 * d.H;
+    const push = list.map((g, i): V3 => {
+      // the fist around the grip point
+      const best = sinkDir(torso!, wp, at[i], d.wristR * 1.3 + gap);
+      return scale(best.n, best.d);
+    });
+    const together = list.some((g) => g.slide) || (list.length > 1 && Math.hypot(...sub(at[0], at[1])) < 0.2 * d.H);
+    let moved = push;
+    if (together) {
+      const big = push.reduce((m, v) => (Math.hypot(...v) > Math.hypot(...m) ? v : m), [0, 0, 0] as V3);
+      moved = list.map(() => big);
+    }
+    return { at: at.map((p, i) => add(p, moved[i])), axis: list.map((g) => W(g, g.axis)), fingers: list.map((g) => W(g, g.fingers)) };
   };
   /** body: idle breathing + twist (yaw), lean (pitch), side tilt, hips offset and legs */
   const body = (t: number, o: { yaw?: number; lean?: number; tilt?: number; hips?: V3; legs?: [[number, number, number?], [number, number, number?]]; head?: [number, number] }) => {
@@ -116,6 +150,8 @@ export function actionClips(sk: Skeleton, clips: Clip[]): Clip[] {
     const h = o.hips ?? [0, 0, 0];
     return { rot, pose: { rot, hips: [h[0], hy + h[1], h[2]] as V3 } as Pose };
   };
+  /** with arm room: a key pose moved a little away from the body (off: exactly as it was) */
+  const R = <T,>(was: T, roomy: T): T => (torso ? roomy : was);
   const out: Clip[] = [];
   const stance: [[number, number], [number, number]] = [[14, 22], [-12, 16]];
 
@@ -156,7 +192,7 @@ export function actionClips(sk: Skeleton, clips: Clip[]): Clip[] {
           const ax0 = qRotate(ucR, g0.axis);
           const fi0 = qRotate(ucR, g0.fingers);
           const strike: Grip = { side: s, at, world: true, axis: [lerp(ax0[0], -s, e), lerp(ax0[1], 0.1, e), lerp(ax0[2], 0.1, e)], fingers: [lerp(fi0[0], 0, e), lerp(fi0[1], -0.6, e), lerp(fi0[2], 1, e)] };
-          grips(pose, rot, [strike, fistFwd(-s)]);
+          grips(pose, rot, [strike, fistFwd(-s)], true);
           return pose;
         },
       });
@@ -188,7 +224,7 @@ export function actionClips(sk: Skeleton, clips: Clip[]): Clip[] {
           rot[`${O}LowerLeg`] = qx(10 * DEG);
           rot[`${O}Foot`] = qx(-6 * DEG);
           pose.hips[1] = -drop(4, 10);
-          grips(pose, rot, [fistFwd(1), fistFwd(-1)]);
+          grips(pose, rot, [fistFwd(1), fistFwd(-1)], true);
           return pose;
         },
       });
@@ -213,7 +249,7 @@ export function actionClips(sk: Skeleton, clips: Clip[]): Clip[] {
       const blade: Grip = { side: -1, at: keyV(ts, frames.map((f) => f.at), t), axis: keyV(ts, frames.map((f) => f.axis), t), fingers: keyV(ts, frames.map((f) => f.fingers), t) };
       // the free hand stays up and out for balance
       const free: Grip = { side: 1, at: [0.24 * u, -0.06 * u, d.chestHD + 0.1 * u], axis: [0, 1, 0.2], fingers: [0.3, 0, 1] };
-      grips(pose, rot, [blade, free]);
+      grips(pose, rot, [blade, free], true);
       return pose;
     },
   });
@@ -221,9 +257,9 @@ export function actionClips(sk: Skeleton, clips: Clip[]): Clip[] {
   out.push(
     swordClip('SwordSlash', 1.1, [
       { t: 0, ...swGuard },
-      { t: 0.32, at: [-0.34 * u, 0.2 * u, d.chestHD + 0.02 * u], axis: [-0.55, 0.55, -0.6], fingers: [0.3, 0.6, 0.6], yaw: -32, lean: 2, lunge: 0 },
+      { t: 0.32, at: R([-0.34 * u, 0.2 * u, d.chestHD + 0.02 * u], [-0.36 * u, 0.2 * u, d.chestHD + 0.14 * u]), axis: [-0.55, 0.55, -0.6], fingers: [0.3, 0.6, 0.6], yaw: -32, lean: 2, lunge: 0 },
       { t: 0.56, at: [0.2 * u, -0.02 * u, d.chestHD + 0.4 * u], axis: [0.92, 0.05, 0.38], fingers: [0, -1, 0.1], yaw: 28, lean: 8, lunge: 0.8 },
-      { t: 0.74, at: [0.3 * u, -0.1 * u, d.chestHD + 0.26 * u], axis: [0.7, -0.25, -0.5], fingers: [0, -1, 0], yaw: 34, lean: 8, lunge: 0.7 },
+      { t: 0.74, at: R([0.3 * u, -0.1 * u, d.chestHD + 0.26 * u], [0.3 * u, -0.14 * u, d.chestHD + 0.46 * u]), axis: [0.7, -0.25, -0.5], fingers: [0, -1, 0], yaw: 34, lean: 8, lunge: 0.7 },
       { t: 1.1, ...swGuard },
     ]),
     swordClip('SwordOverhead', 1.2, [
@@ -265,8 +301,7 @@ export function actionClips(sk: Skeleton, clips: Clip[]): Clip[] {
       grips(
         pose,
         rot,
-        hands.map((h) => ({ side: h.side, at: add(base, scale(axis, h.at)), axis, fingers: add(scale(norm(up), Math.cos(h.wrap * DEG)), scale(side, Math.sin(h.wrap * DEG))), slide: true })),
-      );
+        hands.map((h) => ({ side: h.side, at: add(base, scale(axis, h.at)), axis, fingers: add(scale(norm(up), Math.cos(h.wrap * DEG)), scale(side, Math.sin(h.wrap * DEG))), slide: true })), true);
       return pose;
     },
   });
@@ -284,14 +319,14 @@ export function actionClips(sk: Skeleton, clips: Clip[]): Clip[] {
     ]),
     shaftClip('StaffSwing', 1.1, false, staffHands, [
       { t: 0, ...stG },
-      { t: 0.32, ...stG, base: [-0.14 * u, -0.02 * u, d.chestHD + 0.14 * u], axis: [-0.85, 0.25, 0.45], yaw: -34 },
+      { t: 0.32, ...stG, base: R([-0.14 * u, -0.02 * u, d.chestHD + 0.14 * u], [-0.14 * u, -0.02 * u, d.chestHD + 0.3 * u]), axis: [-0.85, 0.25, 0.45], yaw: -34 },
       { t: 0.58, ...stG, base: [0.06 * u, -0.06 * u, d.chestHD + 0.3 * u], axis: [0.9, 0.05, 0.42], yaw: 32, lean: 8, legs: [[24, 36], [-14, 18]] },
-      { t: 0.76, ...stG, base: [0.1 * u, -0.08 * u, d.chestHD + 0.22 * u], axis: [0.75, -0.1, -0.6], yaw: 38, lean: 8, legs: [[24, 36], [-14, 18]] },
+      { t: 0.76, ...stG, base: R([0.1 * u, -0.08 * u, d.chestHD + 0.22 * u], [0.1 * u, -0.08 * u, d.chestHD + 0.36 * u]), axis: [0.75, -0.1, -0.6], yaw: 38, lean: 8, legs: [[24, 36], [-14, 18]] },
       { t: 1.1, ...stG },
     ]),
     shaftClip('StaffOverhead', 1.2, false, staffHands, [
       { t: 0, ...stG },
-      { t: 0.4, ...stG, base: [-0.02 * u, 0.3 * u, d.chestHD + 0.02 * u], axis: [0.1, 0.55, 0.82], yaw: -4, lean: -6 },
+      { t: 0.4, ...stG, base: R([-0.02 * u, 0.3 * u, d.chestHD + 0.02 * u], [-0.02 * u, 0.3 * u, d.chestHD + 0.18 * u]), axis: [0.1, 0.55, 0.82], yaw: -4, lean: -6 },
       { t: 0.66, ...stG, base: [0, -0.08 * u, d.chestHD + 0.32 * u], axis: [0.05, -0.65, 0.76], yaw: 4, lean: 22, legs: [[30, 46], [-14, 20]] },
       { t: 0.84, ...stG, base: [0, -0.1 * u, d.chestHD + 0.3 * u], axis: [0.05, -0.7, 0.7], yaw: 4, lean: 22, legs: [[30, 46], [-14, 20]] },
       { t: 1.2, ...stG },
@@ -304,7 +339,7 @@ export function actionClips(sk: Skeleton, clips: Clip[]): Clip[] {
   out.push(
     shaftClip('AxeChop', 1.6, true, axeHands, [
       { t: 0, ...axG },
-      { t: 0.55, ...axG, base: [-0.26 * u, 0.12 * u, d.chestHD - 0.02 * u], axis: [-0.55, 0.65, -0.45], yaw: -38, lean: -2 },
+      { t: 0.55, ...axG, base: R([-0.26 * u, 0.12 * u, d.chestHD - 0.02 * u], [-0.27 * u, 0.12 * u, d.chestHD + 0.05 * u]), axis: [-0.55, 0.65, -0.45], yaw: -38, lean: -2 },
       { t: 0.82, ...axG, base: [0.02 * u, -0.22 * u, d.chestHD + 0.3 * u], axis: [0.82, -0.28, 0.5], yaw: 28, lean: 18, legs: [[16, 28], [-6, 20]] },
       { t: 0.95, ...axG, base: [0.04 * u, -0.2 * u, d.chestHD + 0.28 * u], axis: [0.78, -0.2, 0.55], yaw: 26, lean: 17, legs: [[16, 28], [-6, 20]] },
       { t: 1.6, ...axG },
@@ -352,7 +387,7 @@ export function actionClips(sk: Skeleton, clips: Clip[]): Clip[] {
       grips(pose, rot, [
         { side: -1, at: [-0.08 * u, -0.28 * u, d.chestHD + (0.24 + 0.12 * st) * u], axis: [0.02, 0.2, 1], fingers: [0.95, -0.2, 0], elbow: [0.2, -0.3, -1] },
         { side: 1, at: [0.2 * u, -0.36 * u, d.chestHD + 0.22 * u], axis: [-0.3, 0, 1], fingers: [0, -1, 0.2] },
-      ]);
+      ], true);
       return pose;
     },
   });
@@ -368,7 +403,7 @@ export function actionClips(sk: Skeleton, clips: Clip[]): Clip[] {
       grips(pose, rot, [
         { side: -1, at: [-0.08 * u, lerp(0.04, 0.16, lift) * u, d.chestHD + lerp(0.34, 0.2, lift) * u], axis: [0.05, lerp(0.98, 0.45, lift), lerp(0.1, -0.85, lift)], fingers: [1, lerp(0, 0.2, lift), lerp(0, 0.5, lift)] },
         { side: 1, at: [0.08 * u, 0.12 * u, d.chestHD + 0.42 * u], axis: [-0.2, 0.9, 0.3], fingers: [-1, 0, 0.3] },
-      ]);
+      ], true);
       return pose;
     },
   });
@@ -389,14 +424,14 @@ export function actionClips(sk: Skeleton, clips: Clip[]): Clip[] {
       grips(pose, rot, [
         { side: -1, at: [(bead - 0.04) * u, -0.24 * u + jig * u, d.chestHD + 0.3 * u], axis: [0.1, -0.55, 0.83], fingers: [1, 0.2, 0.2] },
         { side: 1, at: [(bead + 0.06) * u, -0.25 * u, d.chestHD + 0.26 * u], axis: [-0.6, 0.2, 0.75], fingers: [-0.2, -1, 0.2] },
-      ]);
+      ], true);
       return pose;
     },
   });
 
   // ───────────────────────────────────────────────────────── fishing
   // rod in the right hand (thumb along the rod), left hand on the butt (casting) or the reel
-  const rodAt: V3 = [-0.1 * u, -0.08 * u, d.chestHD + 0.26 * u];
+  const rodAt: V3 = [-0.1 * u, -0.08 * u, d.chestHD + R(0.26, 0.34) * u];
   const reelHand = (at: V3, axis: V3, crank: number): Grip => {
     const a = norm(axis);
     // the reel hangs just below and ahead of the grip; the handle circles beside it
@@ -417,7 +452,7 @@ export function actionClips(sk: Skeleton, clips: Clip[]): Clip[] {
       grips(pose, rot, [
         { side: -1, at, axis, fingers: [1, 0, 0] },
         { side: 1, at: butt, axis, fingers: [-1, 0, 0] },
-      ]);
+      ], true);
       return pose;
     },
   });
@@ -430,7 +465,7 @@ export function actionClips(sk: Skeleton, clips: Clip[]): Clip[] {
       const twitch = crankSpeed ? 0.04 * Math.sin((t / T) * Math.PI * 6) : 0;
       const axis: V3 = [0.05, 0.5 + bob + twitch, 0.86];
       const { rot, pose } = body(t, { lean: 3, legs: stance });
-      grips(pose, rot, [{ side: -1, at: rodAt, axis, fingers: [1, 0, 0] }, reelHand(rodAt, axis, crankSpeed ? (t / T) * Math.PI * 2 * crankSpeed : 0.4)]);
+      grips(pose, rot, [{ side: -1, at: rodAt, axis, fingers: [1, 0, 0] }, reelHand(rodAt, axis, crankSpeed ? (t / T) * Math.PI * 2 * crankSpeed : 0.4)], true);
       return pose;
     },
   });

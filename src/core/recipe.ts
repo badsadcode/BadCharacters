@@ -893,6 +893,8 @@ export interface CharacterRecipe {
     plantFeet?: boolean;
     /** hips and torso turn toward the hands in work and fighting clips (default on; false = the clips as they were) */
     bodyTwist?: boolean;
+    /** tool and fighting clips keep the arms out of the body (default on; false = the clips as they were) */
+    armRoom?: boolean;
     /** which animation clips go in the export (names); unset = all of them */
     clips?: string[];
     /** also export upper-body layer versions (Upper_*) of gesture / carry / aim clips */

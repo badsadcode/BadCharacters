@@ -26,6 +26,7 @@
  *   --recipes                  also write each .badchar.json
  *   --free-feet                don't plant the feet (the clips as they were before foot planting)
  *   --no-twist                 no hip / torso twist in work clips (the clips as they were before it)
+ *   --no-arm-room              tool / fighting clips as they were before arm room (arms may sink into wide bodies)
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -119,6 +120,7 @@ function batch(argv: string[]) {
       lods: !!o.lods,
       ...(o['free-feet'] ? { plantFeet: false } : {}),
       ...(o['no-twist'] ? { bodyTwist: false } : {}),
+      ...(o['no-arm-room'] ? { armRoom: false } : {}),
     };
     if (o.pose === 'A' || o.pose === 'T') rc.rig = { ...rc.rig, restPose: o.pose };
     if (rc.weapon && o['embed-weapon']) rc.weapon = { ...rc.weapon, embed: true };

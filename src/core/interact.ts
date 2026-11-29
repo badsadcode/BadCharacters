@@ -12,6 +12,7 @@ import { frameMap, solveArm } from './hold';
 import { actionClips } from './actions';
 import { deathClips, reactionClips } from './deaths';
 import type { Skeleton } from './skeleton';
+import type { TorsoProfile } from './torso';
 
 const TAU = Math.PI * 2;
 const sin = Math.sin;
@@ -252,12 +253,15 @@ export function interactionClips(sk: Skeleton, clips: Clip[]): Clip[] {
   return out;
 }
 
-/** all clips with the interaction clips inserted before RestPose (which stays last) */
-export function withInteractions(sk: Skeleton, clips: Clip[]): Clip[] {
+/**
+ * all clips with the interaction clips inserted before RestPose (which stays last). With `torso`
+ * (the measured body), tool and fighting clips keep the arms out of it.
+ */
+export function withInteractions(sk: Skeleton, clips: Clip[], torso?: TorsoProfile): Clip[] {
   const rest = clips.filter((c) => c.name === 'RestPose');
   const others = clips.filter((c) => c.name !== 'RestPose');
   const inter = interactionClips(sk, clips);
   // limbs never end up in the floor (the falls used to leave a hand or foot under it)
   const deaths = deathClips(sk).map((c) => ({ ...c, sample: (t: number) => liftOffFloor(sk, c.sample(t)) }));
-  return [...others, ...inter, ...actionClips(sk, clips), ...deaths, ...corpsesFromDeaths(deaths), ...reactionClips(sk, clips), ...rest];
+  return [...others, ...inter, ...actionClips(sk, clips, torso), ...deaths, ...corpsesFromDeaths(deaths), ...reactionClips(sk, clips), ...rest];
 }
