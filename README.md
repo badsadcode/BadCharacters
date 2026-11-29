@@ -25,7 +25,7 @@ runtime fat/muscle morphs, and a seed-reproducible recipe.
 | Opt-in extras | voxel hair, beards (the base brief is bald and clean-shaven) |
 | Props | staff, bow, crossbow, rifle: **previewed in the viewer, not exported unless you tick "Props"** (bring your own weapons; the animations never need them) |
 | Presets | Alden Wayfarer (Thornwake), Mannequin, Sir Clanksalot, Pip the Apprentice |
-| Rig | 25 bones, Unity `HumanBodyBones` names, identity rest rotations, 45 sockets: oriented weapon and tool mounts plus 35 gear sockets on the body surface (chest, belt, back, thighs, knees, ankles, arms, ears, forehead) (+ `BowString` helper bone when a bow is exported) |
+| Rig | 25 bones, Unity `HumanBodyBones` names, identity rest rotations, 49 sockets: oriented weapon and tool mounts, 35 gear sockets on the body surface (chest, belt, back, thighs, knees, ankles, arms, ears, forehead) and 4 face sockets (scalp, eyes, mouth, chin) (+ `BowString` helper bone when a bow is exported) |
 | Animations | 136 (+ up to 10 per held weapon, + up to 28 optional upper-body layers), in 13 categories: river work (sweep oar, poling, drop / raise anchor, climb out of the water, lantern), get-ups and hit reactions, walking backward, strafing, turning, gestures (cross arms, pockets, lean, point, shrug, clap, stretch, yawn, phone, read…), 6 deaths (forward, backward, left, right, crumple, headshot), sitting down / standing up, sitting, eating, drinking, typing, talking, cross-legged, sleeping, riding (idle, walk, trot, gallop), driving a car, a horse cart, pushing a handcart, punches and kicks (left/right × high/mid/low), sword, staff, axe, shovel, saw, hammer, weld, fishing, Idle, Walk, Run, Sprint, Jump, Wave, Punch, Crouch, CrouchWalk, Crawl, CrawlProne, Slide, Vault, ClimbOver, ClimbUp/Down/Left/Right, RockClimbUp/Down/Left/Right, CarryBag/Duffle/Box (Idle, Walk), OpenDoor, CloseDoor, LadderUp/Down, Swim, Float, Dive, SwimUnderwater, Craft, BowShoot, CrossbowShoot, RifleAim, RifleReady, ZombieWalk, RestPose |
 | Export | GLB (validator-clean), editable `.badchar.json` recipe, share links |
 | Budget | low 1.5k–2.8k · medium 1.7k–4.0k (median 2.7k) · high 2.5k–6.7k triangles; Alden is 2,880 |
@@ -59,6 +59,13 @@ tick the clothing each slot may use, pick colours, camo, skins and hair, set hei
 women, and add roles with their weapons. The squad in the viewport re-rolls as you go. Factions are
 plain data: ⬇ **Save file** / ⬆ **Load file** move them around as `.badfaction.json` files (format in
 [docs/FACTIONS.md](docs/FACTIONS.md), an example in [`factions/`](factions/)).
+
+## Your own models
+
+**My models → ＋ Add a model (.glb)**: hair, beards, hats, masks, pouches, armour, coats, capes you
+made in Blender. Rigid ones follow a bone (exactly where you modelled them) or sit on a socket; worn
+ones are skinned from the body under them, so they bend at the elbows and knees. They animate with
+the character and export in the same GLB. See [docs/ATTACH.md](docs/ATTACH.md).
 
 ## Exporting a selection of animations
 

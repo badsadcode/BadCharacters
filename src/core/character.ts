@@ -218,7 +218,7 @@ function meshesFor(parts: Part[], K: number, bevel = 0, section?: 'box'): Map<st
  * skin (the unclothed body, as meshed), 1 cm out along its +Z, so it sits right on every style.
  */
 function snapGearSockets(sk: Skeleton, raw: Part[], K: number, bevel: number, section?: 'box') {
-  const gear = sk.sockets.filter((s) => s.rot && !s.name.includes('Hand'));
+  const gear = sk.sockets.filter((s) => (s.rot || s.snap) && !s.name.includes('Hand'));
   if (!gear.length) return;
   const skin = raw.filter((p) => p.material === 'skin' || p.material === 'face');
   const tris: V3[][] = [];
@@ -229,7 +229,7 @@ function snapGearSockets(sk: Skeleton, raw: Part[], K: number, bevel: number, se
   }
   const margin = 0.01 * sk.dims.u;
   for (const s of gear) {
-    const n = qRotate(s.rot!, [0, 0, 1]);
+    const n = s.snap ?? qRotate(s.rot!, [0, 0, 1]);
     // from 40 cm out, straight back in: the first skin hit, never further than 8 cm from the estimate
     // (nudged off the centre line: rings have a seam there, and a ray down a seam can slip through)
     const o = add(add(s.world, scale(n, 0.4)), [0.0013, 0.0007, 0]);

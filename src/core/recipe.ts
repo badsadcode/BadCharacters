@@ -3,6 +3,7 @@
  * generator builds is a pure function of the recipe, so a saved .badchar.json always rebuilds
  * the exact same mesh, rig and animations.
  */
+import type { Attachment } from './attach';
 import type { WeaponRecipe } from '../weapons/badgun';
 import { Rng, subSeed } from './rng';
 import { RaceId, RACES, Shape } from './races';
@@ -850,6 +851,8 @@ export interface CharacterRecipe {
   };
   /** a BadGun weapon in the hands (archetype + style + seed); unset = none */
   weapon?: WeaponRecipe;
+  /** your own models: hair, beards, hats, gear, clothes (see core/attach.ts) */
+  attachments?: Attachment[];
   /** the faction and role this character was generated from (factions.ts) */
   faction?: { id: string; role: string };
 }

@@ -9,8 +9,11 @@ import { parseGlb } from '../rigger/glb';
 import type { Quat, V3 } from '../core/math';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-export function embedGlb(json: any, bb: Buf, guestBytes: Uint8Array, parentNode: number, frame: { t: V3; r: Quat }, opts: { name: string; animPrefix: string }): number {
-  const g = parseGlb(guestBytes);
+/**
+ * Append a guest file's buffer views, accessors, samplers, images, textures and materials to the
+ * host, remapped. Returns the offsets for anything that refers to them.
+ */
+export function mergeResources(json: any, bb: Buf, g: ReturnType<typeof parseGlb>) {
   const gj = g.json;
   const base = bb.raw(g.bin);
   const viewOff = bb.views.length;
@@ -35,6 +38,18 @@ export function embedGlb(json: any, bb: Buf, guestBytes: Uint8Array, parentNode:
   };
   const matOff = list('materials').length;
   list('materials').push(...(gj.materials ?? []).map(remapTex));
+  const ext = new Set([...(json.extensionsUsed ?? []), ...(gj.extensionsUsed ?? [])]);
+  if (ext.size) json.extensionsUsed = [...ext];
+  const req = new Set([...(json.extensionsRequired ?? []), ...(gj.extensionsRequired ?? [])]);
+  if (req.size) json.extensionsRequired = [...req];
+  return { accOff, matOff, viewOff };
+}
+
+export function embedGlb(json: any, bb: Buf, guestBytes: Uint8Array, parentNode: number, frame: { t: V3; r: Quat; s?: V3 }, opts: { name: string; animPrefix: string }): number {
+  const g = parseGlb(guestBytes);
+  const gj = g.json;
+  const list = (k: string) => (json[k] ??= []);
+  const { accOff, matOff } = mergeResources(json, bb, g);
   const meshOff = list('meshes').length;
   list('meshes').push(
     ...(gj.meshes ?? []).map((m: any) => ({
@@ -58,7 +73,7 @@ export function embedGlb(json: any, bb: Buf, guestBytes: Uint8Array, parentNode:
   );
   const roots: number[] = gj.scenes?.[gj.scene ?? 0]?.nodes ?? [];
   const holder = json.nodes.length;
-  json.nodes.push({ name: opts.name, translation: frame.t, rotation: frame.r, children: roots.map((r) => r + nodeOff), extras: { badcharacters: { attachment: true } } });
+  json.nodes.push({ name: opts.name, translation: frame.t, rotation: frame.r, ...(frame.s ? { scale: frame.s } : {}), children: roots.map((r) => r + nodeOff), extras: { badcharacters: { attachment: true } } });
   (json.nodes[parentNode].children ??= []).push(holder);
   for (const a of gj.animations ?? []) {
     list('animations').push({
@@ -69,9 +84,5 @@ export function embedGlb(json: any, bb: Buf, guestBytes: Uint8Array, parentNode:
     });
   }
   for (const k of ['images', 'textures', 'samplers', 'animations']) if (json[k] && !json[k].length) delete json[k];
-  const ext = new Set([...(json.extensionsUsed ?? []), ...(gj.extensionsUsed ?? [])]);
-  if (ext.size) json.extensionsUsed = [...ext];
-  const req = new Set([...(json.extensionsRequired ?? []), ...(gj.extensionsRequired ?? [])]);
-  if (req.size) json.extensionsRequired = [...req];
   return holder;
 }

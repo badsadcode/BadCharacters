@@ -81,6 +81,18 @@ push thick items (over a plate carrier, a coat) out along +Z a little.
 | `Socket_Forehead` | Head | head lamp, NVG mount, goggles |
 | `Socket_HeadBack` | Head | helmet counterweight, strap |
 
+Face and scalp sockets keep the **character's** axes (+Y up, +Z forward, no rotation), so hair,
+beards and glasses are modelled the way they look on the character:
+
+| Socket | Parent bone | Typical use |
+|---|---|---|
+| `Socket_Scalp` | Head | hair, wigs, hats you made |
+| `Socket_Eyes` | Head | glasses, goggles, eye patch |
+| `Socket_Mouth` | Head | pipe, cigar, whistle |
+| `Socket_Chin` | Head | beards |
+
+Your own models can also be attached in the studio and exported with the character: see [ATTACH.md](ATTACH.md).
+
 ## Mesh
 
 - One skinned mesh, one primitive per material (`Skin`, `Face`, one per garment slot plus its accent).

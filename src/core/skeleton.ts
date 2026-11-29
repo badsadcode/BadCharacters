@@ -26,6 +26,8 @@ export interface Socket {
   world: V3;
   /** orientation (world, rest pose); unset = aligned with the bone (identity) */
   rot?: [number, number, number, number];
+  /** surface sockets with character-aligned axes: the direction they're snapped onto the skin along */
+  snap?: V3;
 }
 
 /** Every number the mesh builders need, in metres. */
@@ -361,6 +363,14 @@ function gearSockets(sk: Skeleton): Socket[] {
   // forehead (head lamp, NVG mount, goggles) and the back of the head
   add1('Forehead', 'Head', [0, d.chinY + 0.74 * d.headH, d.headHD * 0.92 + m], [0, 0, 1]);
   add1('HeadBack', 'Head', [0, d.chinY + 0.6 * d.headH, -d.headHD - m], [0, 0, -1]);
+  // face and scalp: these keep the CHARACTER's axes (+Y up, +Z forward), so hair, beards, glasses
+  // and pipes are modelled the way you'd see them on the character, just placed at the right spot
+  const face = (name: string, world: V3, snap: V3) => out.push({ name: `Socket_${name}`, bone: 'Head', world, snap: norm(snap) });
+  const mouthT = Math.max(0.12, d.eyeLine - 0.28 * Math.min(1.2, d.faceScale * 0.9));
+  face('Scalp', [0, d.H, -0.1 * d.headHD], [0, 1, 0]);
+  face('Eyes', [0, d.chinY + d.eyeLine * d.headH, d.headHD], [0, 0, 1]);
+  face('Mouth', [0, d.chinY + mouthT * d.headH, d.headHD * 0.95], [0, 0, 1]);
+  face('Chin', [0, d.chinY + 0.04 * d.headH, d.headHD * 0.8], [0, -0.35, 1]);
   return out;
 }
 

@@ -22,11 +22,11 @@ describe('gear sockets', () => {
         const I = p.mesh.indices;
         for (let i = 0; i < I.length; i += 3) tris.push([0, 1, 2].map((k) => [P[I[i + k] * 3], P[I[i + k] * 3 + 1], P[I[i + k] * 3 + 2]]));
       }
-      const gear = ch.skeleton.sockets.filter((s) => s.rot && !s.name.includes('Hand'));
-      expect(gear.length).toBeGreaterThanOrEqual(35);
+      const gear = ch.skeleton.sockets.filter((s) => (s.rot || s.snap) && !s.name.includes('Hand'));
+      expect(gear.length).toBeGreaterThanOrEqual(39);
       for (const s of gear) {
         // from 40 cm out, straight back in along the socket's +Z: the first surface hit
-        const n = qRotate(s.rot!, [0, 0, 1]);
+        const n = s.snap ?? qRotate(s.rot!, [0, 0, 1]);
         const o = [s.world[0] + n[0] * 0.4 + 0.0013, s.world[1] + n[1] * 0.4, s.world[2] + n[2] * 0.4];
         const dir = [-n[0], -n[1], -n[2]];
         let tmin = Infinity;

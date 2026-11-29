@@ -10,6 +10,10 @@ export interface ModelOptions {
   height?: number;
   /** turn the model about +Y so it faces +Z (degrees, multiples of 90) */
   yaw?: number;
+  /** keep the file's own placement (no centring, no feet-on-floor): attachments modelled in place */
+  keepPlacement?: boolean;
+  /** extra transform applied to the whole model first (an attachment's offset / turn / scale) */
+  transform?: M4;
 }
 
 export interface ModelPrim {
@@ -49,7 +53,7 @@ export function loadModel(bytes: Uint8Array, opts: ModelOptions = {}): Model {
   const instances = meshInstances(gltf);
   if (!instances.length) throw new Error('no meshes found in this GLB');
   const yaw = ((opts.yaw ?? 0) * Math.PI) / 180;
-  const turn = trs([0, 0, 0], [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)]);
+  const turn = mul4(trs([0, 0, 0], [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)]), opts.transform ?? I4());
 
   // pass 1: world positions after the turn, to measure the model
   type Raw = { inst: number; mesh: number; prim: number; m: M4 };
@@ -79,7 +83,7 @@ export function loadModel(bytes: Uint8Array, opts: ModelOptions = {}): Model {
   if (!(sourceHeight > 0)) throw new Error('the model has no height');
   const s = opts.height ? opts.height / sourceHeight : 1;
   // centre on x/z, feet on the floor, then scale
-  const fit = mul4(trs([0, 0, 0], [0, 0, 0, 1], [s, s, s]), trs([-(lo[0] + hi[0]) / 2, -lo[1], -(lo[2] + hi[2]) / 2]));
+  const fit = opts.keepPlacement ? I4() : mul4(trs([0, 0, 0], [0, 0, 0, 1], [s, s, s]), trs([-(lo[0] + hi[0]) / 2, -lo[1], -(lo[2] + hi[2]) / 2]));
 
   // pass 2: final geometry
   const prims: ModelPrim[] = [];

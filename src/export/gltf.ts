@@ -9,6 +9,7 @@ import type { Skeleton } from '../core/skeleton';
 import type { Character } from '../core/character';
 import { handWeaponFrame } from '../core/hold';
 import { embedGlb } from './embed';
+import { writeAttachments } from './attachments';
 import { clipCategory } from '../core/categories';
 import type { Quat, V3 } from '../core/math';
 import type { Creature } from '../creatures/generate';
@@ -167,6 +168,8 @@ const roundInfo = (o: Record<string, number | number[] | string>) =>
 
 export interface GltfOptions {
   animations?: boolean;
+  /** filled with anything that couldn't be written (a missing attachment model…) */
+  warnings?: string[];
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -279,6 +282,8 @@ export function buildGltf(ch: Exportable, opts: GltfOptions = {}): { json: any; 
     const fr = handWeaponFrame(sk, -1);
     embedGlb(json, bb, weapon.glb, sk.index.RightHand, { t: fr.offset.map(r6) as V3, r: fr.rot.map(r6) as Quat }, { name: `Weapon_${weapon.name.replace(/\s+/g, '_')}`, animPrefix: 'Weapon_' });
   }
+  // your own models: rigid on a bone or socket, or worn (skinned into the character's mesh)
+  if (!isCreature) writeAttachments(json, bb, ch as Character, 0, opts.warnings);
 
   json.scenes[0].extras = isCreature
     ? {

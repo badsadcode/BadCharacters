@@ -19,6 +19,8 @@ import { createRigMode } from './rigmode';
 import { CLIP_CATEGORIES, clipCategory } from '../core/categories';
 import { FACTIONS, factionFile, factionMember, factionSquad, isCustomFaction, parseFactionFile } from '../core/factions';
 import { loadSavedFactions, openFactionEditor, saveFaction } from './factionEditor';
+import { initAttachPanel } from './attachPanel';
+import { loadStoredModels } from './assetStore';
 import { buildWeapon, WEAPON_ARCHETYPES, WEAPON_STYLES, WeaponArchetype } from '../weapons/badgun';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -923,6 +925,23 @@ function buildUI() {
     weaponChanged();
   });
   syncers.push(syncWeapon);
+
+  // ── my models (own .glb attachments)
+  const att = initAttachPanel($('att-list'), $('att-add'), $<HTMLInputElement>('att-file'), {
+    recipe: () => recipe,
+    skeleton: () => character?.skeleton,
+    roots: () => actors.map((a) => a.root),
+    changed: () => changed(),
+    toast,
+  });
+  syncers.push(att.render);
+  // models saved in this browser: load them, then rebuild if the character uses any
+  loadStoredModels().then((n) => {
+    if (n && recipe.attachments?.length) {
+      att.render();
+      changed();
+    }
+  });
 
   // animation search, and the base a layer plays over
   $('clip-search').addEventListener('input', () => renderClipBar(clipNames));
