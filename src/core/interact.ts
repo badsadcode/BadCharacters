@@ -124,6 +124,41 @@ export function interactionClips(sk: Skeleton, clips: Clip[]): Clip[] {
     },
   });
 
+  // lying prone, propped on the elbows, chin up, looking ahead (the base for prone aiming)
+  out.push({
+    name: 'ProneIdle',
+    duration: 3,
+    loop: true,
+    sample: (t) => {
+      const ph = (TAU * t) / 3;
+      const rot: Record<string, Quat> = {};
+      rot.Hips = qx(87 * DEG);
+      for (const s of [1, -1]) {
+        const S = s > 0 ? 'Left' : 'Right';
+        // legs straight back, a little apart, toes on the floor
+        rot[`${S}UpperLeg`] = qz(s * 10 * DEG);
+        rot[`${S}LowerLeg`] = qx(4 * DEG);
+        rot[`${S}Foot`] = qx(30 * DEG);
+      }
+      // the chest raised on the elbows: the back arches, breathing
+      rot.Spine = qx((-14 - 1.2 * sin(ph)) * DEG);
+      rot.Chest = qx(-12 * DEG);
+      rot.UpperChest = qx(-6 * DEG);
+      rot.Neck = qx(-34 * DEG);
+      rot.Head = qx(-18 * DEG);
+      const pose: Pose = { rot, hips: [0, flatH - restHipY, 0] };
+      const wp = worldPose(sk, pose);
+      for (const s of [1, -1] as const) {
+        const S = s > 0 ? 'Left' : 'Right';
+        const sh = wp.pos[sk.index[`${S}UpperArm`]];
+        // forearms on the floor ahead, hands together under the chin
+        const palm: V3 = [sh[0] * 0.25, handH, sh[2] + armReach * 0.55];
+        ik(pose, rot, s, palm, handTo(s, [-s * 0.5, 0, 1], [-s, 0.2, 0]), [1, -0.4, -0.3]);
+      }
+      return { rot, hips: pose.hips };
+    },
+  });
+
   // ───────────────────────────────────────────────────────── carrying
   /** re-pose a base clip (idle / walk) with extra torso lean and some hand targets */
   const carry = (base: Clip, name: string, lean: Partial<Record<'Spine' | 'Chest' | 'Head', Quat>>, hands: (wp: ReturnType<typeof worldPose>, rot: Record<string, Quat>, pose: Pose) => void, slow = 1): Clip => ({

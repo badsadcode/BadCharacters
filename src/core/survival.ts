@@ -374,5 +374,83 @@ export function survivalClips(kit: Kit): Clip[] {
       return pose;
     },
   });
+  // ───────────────────────────────────────────────────────── surrender
+  const handsUp = (pose: Pose, shake = 0): Grip[] => {
+    const wp = worldPose(sk, pose);
+    const head = wp.pos[sk.index.Head];
+    return ([1, -1] as const).map((s) => ({ side: s, at: [s * 0.21 * H, head[1] + 0.06 * H + shake * s, head[2] + 0.03 * H], world: true, axis: [-s, 0, 0], fingers: [0, 1, 0.1], elbow: [1, -0.4, -0.2] }) as Grip);
+  };
+  const behindHead = (pose: Pose): Grip[] => {
+    const wp = worldPose(sk, pose);
+    const head = wp.pos[sk.index.Head];
+    return ([1, -1] as const).map((s) => ({ side: s, at: [s * 0.04 * H, head[1] + 0.07 * d.headH, head[2] - d.headHD * 1.05], world: true, axis: [0, -1, 0], fingers: [-s, 0.25, 0.2], elbow: [1, 0.35, 0.1] }) as Grip);
+  };
+  const hangingHands = (pose: Pose): Grip[] => {
+    const wp = worldPose(sk, pose);
+    return ([1, -1] as const).map((s) => {
+      const sh = wp.pos[sk.index[s > 0 ? 'LeftUpperArm' : 'RightUpperArm']];
+      return { side: s, at: [sh[0] + s * 0.03 * H, sh[1] - (d.upperArmLen + d.foreArmLen) * 0.95, sh[2] + 0.02 * H], world: true, axis: [0, 0, 1], fingers: [0, -1, 0] } as Grip;
+    });
+  };
+  const mixG = (a: Grip[], b: Grip[], k: number): Grip[] => a.map((g, i) => ({ ...g, at: [lerp(g.at[0], b[i].at[0], k), lerp(g.at[1], b[i].at[1], k), lerp(g.at[2], b[i].at[2], k)], axis: norm([lerp(g.axis[0], b[i].axis[0], k), lerp(g.axis[1], b[i].axis[1], k), lerp(g.axis[2], b[i].axis[2], k)]), fingers: [lerp(g.fingers[0], b[i].fingers[0], k), lerp(g.fingers[1], b[i].fingers[1], k), lerp(g.fingers[2], b[i].fingers[2], k)], elbow: b[i].elbow }));
+  out.push({
+    name: 'Surrender',
+    duration: 1.2,
+    loop: false,
+    info: { then: 'SurrenderIdle' },
+    sample: (t) => {
+      const k = ease(t / 0.7);
+      const { rot, pose } = body(t, { lean: -3 * k, head: [-4 * k, 0], legs: [[3, 6], [-2, 5]] });
+      grips(pose, rot, mixG(hangingHands(pose), handsUp(pose), k));
+      return pose;
+    },
+  });
+  out.push({
+    name: 'SurrenderIdle',
+    duration: 3,
+    loop: true,
+    sample: (t) => {
+      const ph = (TAU * t) / 3;
+      const { rot, pose } = body(t, { lean: -3, head: [-4 + 3 * Math.sin(ph * 2), 14 * Math.sin(ph)], legs: [[3, 6], [-2, 5]] });
+      grips(pose, rot, handsUp(pose, 0.004 * H * Math.sin(ph * 6)));
+      return pose;
+    },
+  });
+  /** on both knees: shins flat on the floor behind, toes tucked */
+  const twoKnees = (rot: Record<string, Quat>, pose: Pose, kR = 1, kL = 1) => {
+    legIK(rot, pose, 'Right', [-d.hipJX * 1.05, lerp(d.ankleY, d.ankleY * 1.1, kR), lerp(0, pose.hips[2] - shinLen * 0.95, kR)], 40 * kR);
+    legIK(rot, pose, 'Left', [d.hipJX * 1.05, lerp(d.ankleY, d.ankleY * 1.1, kL), lerp(0, pose.hips[2] - shinLen * 0.95, kL)], 40 * kL);
+  };
+  const knT = [0, 0.7, 1.3, 1.8, 2.6];
+  out.push({
+    name: 'SurrenderKneel',
+    duration: 2.6,
+    loop: false,
+    info: { startsFrom: 'SurrenderIdle', then: 'SurrenderKneelIdle' },
+    sample: (t) => {
+      // down onto the right knee, then the left, then the hands go behind the head
+      const kR = key(knT, [0, 1, 1, 1, 1], t);
+      const kL = key(knT, [0, 0, 1, 1, 1], t);
+      const hy = key(knT, [restHipY, restHipY - 0.22 * H, kneelY + 0.02 * H, kneelY, kneelY], t);
+      const { rot } = body(t, { lean: key(knT, [-3, 10, 4, 0, 2], t), head: [key(knT, [-4, 6, 4, 8, 12], t), 0] });
+      const pose: Pose = { rot, hips: [0, hy - restHipY, key(knT, [0, -0.06 * H, -0.03 * H, -0.02 * H, -0.02 * H], t)] };
+      twoKnees(rot, pose, kR, kL);
+      grips(pose, rot, mixG(handsUp(pose), behindHead(pose), key(knT, [0, 0, 0, 0.1, 1], t)));
+      return pose;
+    },
+  });
+  out.push({
+    name: 'SurrenderKneelIdle',
+    duration: 3,
+    loop: true,
+    sample: (t) => {
+      const ph = (TAU * t) / 3;
+      const { rot } = body(t, { lean: 2 + 1.5 * Math.sin(ph * 2), head: [12 + 3 * Math.sin(ph), 6 * Math.sin(ph * 0.5)] });
+      const pose: Pose = { rot, hips: [0, kneelY - restHipY, -0.02 * H] };
+      twoKnees(rot, pose);
+      grips(pose, rot, behindHead(pose));
+      return pose;
+    },
+  });
   return out;
 }

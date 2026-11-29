@@ -237,6 +237,9 @@ export const GARMENTS: Record<SlotId, Record<string, { label: string; kind: Mate
     divedome: { label: 'Sci-fi dive dome', kind: 'plastic' },
     tricorn: { label: 'Tricorn hat', kind: 'cloth' },
     bicorne: { label: 'Bicorne (captain)', kind: 'cloth' },
+    flatcap: { label: 'Flat cap (1890s)', kind: 'cloth' },
+    bowler: { label: 'Bowler hat', kind: 'cloth' },
+    slouch: { label: 'Slouch hat (wide brim)', kind: 'cloth' },
   },
   // (called 'mask', not 'face': 'face' is the face-texture material)
   mask: {

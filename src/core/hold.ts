@@ -218,6 +218,22 @@ export function weaponClips(sk: Skeleton, clips: Clip[], hold: WeaponHold): Clip
       return { pos: [uc[0] - 0.035 * d.H, Math.max(0.05 * d.H, uc[1] - 0.02 * d.H), uc[2] + 0.17 * d.H] as V3, rot: qChain(qy(4 * DEG)) };
     };
     const has = (n: string) => clips.some((c) => c.name === n);
+    /** a prone base turned about the vertical: lying at an angle behind the gun, the support shoulder forward */
+    const angled = (base: Clip, deg: number): Clip => ({
+      ...base,
+      sample: (t) => {
+        const p = base.sample(t);
+        // turn about the right shoulder so the stock stays where it was
+        return { ...p, rot: { ...p.rot, Hips: qMul(qy(deg * DEG), p.rot.Hips ?? QI) }, hips: [p.hips[0] + Math.sin(-deg * DEG) * 0.35 * d.H * 0.5, p.hips[1], p.hips[2]] as V3 };
+      },
+    });
+    /** prone aim: butt in the right shoulder (lying, the chest raised), barrel level forward */
+    const proneAim = (wp: ReturnType<typeof worldPose>) => {
+      const shR = wp.pos[ix('RightUpperArm')];
+      const pocket: V3 = [shR[0] + d.shoulderX * 0.35, Math.max(shR[1] - 0.01 * d.H, 0.09 * d.H), shR[2] + 0.04 * d.H];
+      const r = qChain(qy(3 * DEG), qx(-2 * DEG));
+      return { pos: sub(pocket, qRotate(r, shoulder)), rot: r };
+    };
     return [
       holding(sk, hold, clip('RifleAim'), 'RifleAim', longGun(0, 3), BLADE),
       holding(sk, hold, clip('RifleReady'), 'RifleReady', longGun(38, 22), BLADE),
@@ -225,6 +241,8 @@ export function weaponClips(sk: Skeleton, clips: Clip[], hold: WeaponHold): Clip
       holding(sk, hold, clip('Run'), 'RifleRun', longGun(40, 24), BLADE * 0.5),
       ...(has('Sprint') ? [holding(sk, hold, clip('Sprint'), 'RifleSprint', port)] : []),
       ...(has('CrawlProne') ? [holding(sk, hold, clip('CrawlProne'), 'RifleCrawl', prone)] : []),
+      // prone: lying on the elbows, the stock in the shoulder, the gun level along the ground
+      ...(has('ProneIdle') ? [holding(sk, hold, angled(clip('ProneIdle'), -28), 'RifleProneAim', proneAim)] : []),
       // crouched: the gun stays level in the world while the body leans, so aim holds on target
       ...(has('Crouch') && has('CrouchWalk')
         ? [
@@ -258,6 +276,15 @@ export function weaponClips(sk: Skeleton, clips: Clip[], hold: WeaponHold): Clip
             const ucW = wp.rot[ix('UpperChest')];
             return { pos: add(wp.pos[ix('UpperChest')], qRotate(ucW, [-0.03 * d.H, -0.07 * d.H, d.chestHD + 0.04 * d.H])), rot: qMul(ucW, frameMap([0, 0, 1], [0, 1, 0], [0, -1, 0.15], [0, 0, 1])) };
           }, 0, true),
+        ]
+      : []),
+    // prone: both hands out in front, elbows on the ground, the pistol low and level
+    ...(clips.some((c) => c.name === 'ProneIdle')
+      ? [
+          holding(sk, hold, clip('ProneIdle'), 'PistolProneAim', (wp) => {
+            const uc = wp.pos[ix('UpperChest')];
+            return { pos: [uc[0] - 0.02 * d.H, Math.max(0.1 * d.H, wp.pos[ix('Head')][1] - 0.06 * d.H), uc[2] + armLen * 0.85] as V3, rot: qChain(qx(-2 * DEG)) };
+          }),
         ]
       : []),
     ...(clips.some((c) => c.name === 'Crouch') && clips.some((c) => c.name === 'CrouchWalk')

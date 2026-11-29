@@ -4,7 +4,7 @@ import { generateCharacter } from '../src/core/character';
 import { worldPose } from '../src/core/anim';
 import { clipCategory } from '../src/core/categories';
 
-const NAMES = ['EnterCarFromLeft', 'ExitCarFromLeft', 'EnterCarFromRight', 'ExitCarFromRight', 'OpenTrunk', 'SearchTrunk', 'CloseTrunk', 'SearchLow', 'SearchHigh', 'PourCan', 'PullStartCord', 'FillBottle', 'BandageArm', 'BandageLeg', 'StirPot', 'WarmHands', 'CatchBreath'];
+const NAMES = ['Surrender', 'SurrenderIdle', 'SurrenderKneel', 'SurrenderKneelIdle', 'EnterCarFromLeft', 'ExitCarFromLeft', 'EnterCarFromRight', 'ExitCarFromRight', 'OpenTrunk', 'SearchTrunk', 'CloseTrunk', 'SearchLow', 'SearchHigh', 'PourCan', 'PullStartCord', 'FillBottle', 'BandageArm', 'BandageLeg', 'StirPot', 'WarmHands', 'CatchBreath'];
 
 describe('survival set', () => {
   for (const style of ['realistic', 'blocky', 'chibi'] as StyleId[]) {
@@ -16,7 +16,7 @@ describe('survival set', () => {
       for (const n of NAMES) {
         const c = clip(n);
         expect(c, n).toBeTruthy();
-        expect(['survival', 'ride']).toContain(clipCategory(n));
+        expect(['survival', 'ride', 'combat']).toContain(clipCategory(n));
         for (let i = 0; i <= 12; i++) {
           const wp = worldPose(sk, c.sample((i / 12) * c.duration));
           for (const p of wp.pos) for (const v of p) expect(Number.isFinite(v)).toBe(true);
@@ -70,5 +70,22 @@ describe('planted feet', () => {
       expect(JSON.stringify(a), n).toBe(JSON.stringify(b));
     }
     expect(drift(off, 'IdleDrunk')).toBeGreaterThan(0.05);
+  });
+});
+
+describe('surrender', () => {
+  const ch = generateCharacter(randomRecipe(9, 'realistic', 'casual', 'human'));
+  const sk = ch.skeleton;
+  it('hands up above the head; kneeling with the hands behind the head', () => {
+    const up = worldPose(sk, ch.clips.find((c) => c.name === 'SurrenderIdle')!.sample(0.5));
+    for (const S of ['Left', 'Right']) expect(up.pos[sk.index[`${S}Hand`]][1]).toBeGreaterThan(up.pos[sk.index.Head][1]);
+    const kn = worldPose(sk, ch.clips.find((c) => c.name === 'SurrenderKneelIdle')!.sample(0.5));
+    expect(kn.pos[sk.index.Head][1]).toBeLessThan(0.8 * sk.dims.H);
+    for (const S of ['Left', 'Right']) {
+      const h = kn.pos[sk.index[`${S}Hand`]];
+      const hd = kn.pos[sk.index.Head];
+      expect(h[2]).toBeLessThan(hd[2]);
+      expect(Math.hypot(h[0] - hd[0], h[1] - hd[1], h[2] - hd[2])).toBeLessThan(0.18 * sk.dims.H);
+    }
   });
 });

@@ -219,6 +219,8 @@ no shape keys and are never split into separate clothes.
 | `FillBottle` | ❌ | kneel at water, dip a bottle, lift it |
 | `BandageArm`, `BandageLeg` | ✅ | wrapping the left forearm (standing) / the left shin (kneeling) |
 | `StirPot`, `WarmHands`, `CatchBreath` | ✅ | squatting by a campfire stirring a pot / warming the hands; bent over, hands on the knees, panting |
+| `ProneIdle` | ✅ | lying face down, propped on the elbows, chin up (the base for prone aiming) |
+| `Surrender`, `SurrenderIdle`, `SurrenderKneel`, `SurrenderKneelIdle` | ❌ / ✅ / ❌ / ✅ | hands up (raise them, then hold, nervous); down onto the knees, hands behind the head (go down, then hold) |
 | `RestPose` | ✅ | the bind pose |
 
 **Arm / leg spread** (Body shape → Arm spread, Leg spread, or ↔ Auto-fit): wide bodies would have
@@ -299,8 +301,8 @@ Clips fitted to that exact weapon (both hands on it, every frame):
 
 | Weapon | Clips |
 |---|---|
-| rifle, SMG, shotgun, sniper, LMG, crossbow | `RifleAim` (shouldered, bladed stance, cheek down), `RifleReady` (low ready), `RifleReadyWalk`, `RifleRun` (low ready), `RifleSprint` (high port across the chest), `RifleCrawl` (prone, gun ahead of the face), `RifleCrouchReady`, `RifleCrouchAim`, `RifleCrouchWalk`, `RifleCrouchWalkAim` (crouched; the gun stays level while the body leans) (RifleAim / RifleReady replace the generic ones) |
-| pistol | `PistolAim` (two-handed, arms out), `PistolReady` (low and close), `PistolReadyWalk`, `PistolRun`, `PistolSprint` (one-handed, gun tucked muzzle-down, the free arm pumps), `PistolCrouchReady`, `PistolCrouchAim`, `PistolCrouchWalk`, `PistolCrouchWalkAim` |
+| rifle, SMG, shotgun, sniper, LMG, crossbow | `RifleAim` (shouldered, bladed stance, cheek down), `RifleReady` (low ready), `RifleReadyWalk`, `RifleRun` (low ready), `RifleSprint` (high port across the chest), `RifleCrawl` (prone, gun ahead of the face), `RifleCrouchReady`, `RifleCrouchAim`, `RifleCrouchWalk`, `RifleCrouchWalkAim` (crouched; the gun stays level while the body leans), `RifleProneAim` (lying on the elbows, stock in the shoulder, level along the ground) (RifleAim / RifleReady replace the generic ones) |
+| pistol | `PistolAim` (two-handed, arms out), `PistolReady` (low and close), `PistolReadyWalk`, `PistolRun`, `PistolSprint` (one-handed, gun tucked muzzle-down, the free arm pumps), `PistolCrouchReady`, `PistolCrouchAim`, `PistolCrouchWalk`, `PistolCrouchWalkAim`, `PistolProneAim` |
 
 With `embed: true` the weapon GLB is merged into the character's: a node `Weapon_<name>` under the
 `RightHand` bone (a rigid attachment, no skinning), its materials untouched, and its own clips
