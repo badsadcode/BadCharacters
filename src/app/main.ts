@@ -979,6 +979,8 @@ function buildUI() {
   splitIn.addEventListener('change', () => ((recipe.mesh.splitGarments = splitIn.checked), changed()));
   const plantIn = $<HTMLInputElement>('in-plant');
   plantIn.addEventListener('change', () => ((recipe.mesh.plantFeet = plantIn.checked), changed()));
+  const twistIn = $<HTMLInputElement>('in-twist');
+  twistIn.addEventListener('change', () => ((recipe.mesh.bodyTwist = twistIn.checked), changed()));
   const lodsIn = $<HTMLInputElement>('in-lods');
   lodsIn.addEventListener('change', () => (recipe.mesh.lods = lodsIn.checked));
   pose.addEventListener('change', () => ((recipe.rig.restPose = pose.value as 'T' | 'A'), changed()));
@@ -994,6 +996,7 @@ function buildUI() {
     splitIn.checked = !!recipe.mesh.splitGarments;
     lodsIn.checked = !!recipe.mesh.lods;
     plantIn.checked = recipe.mesh.plantFeet !== false;
+    twistIn.checked = recipe.mesh.bodyTwist !== false;
   });
 
   // section re-rolls

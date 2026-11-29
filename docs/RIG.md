@@ -237,6 +237,17 @@ sitting…), both feet are pinned exactly where they start and the knees take up
 breathing, so nothing slides. Clips that move the feet on purpose (walks, runs, turns, kicks,
 climbs, ledges, falls, deaths, hits) are left exactly as they are. Off = the clips as they were.
 
+**Body twist** (Export settings → Body twist, on by default; `--no-twist` in the CLI turns it off):
+in work and fighting clips (axe, shovel, saw, hammer, pull-start cord, sword, staff, punches, bow,
+fishing cast, raising the anchor, stirring, pouring, searching high) the hips and torso turn toward
+what the hands are doing, up to 14° (the hips take about a third, the spine the rest, the head turns
+partly back to keep the eyes on the work). The turn follows how the hands MOVE during the clip, not
+where they are on average. Hands and feet are then put back exactly where they were (arm and leg IK,
+within a few millimetres), and if an arm would have to over-stretch the turn backs off, so tools,
+grips and footing are unchanged. The list and amounts are `TWIST_CLIPS` in `src/core/twist.ts`;
+every other clip is untouched. Walks and runs already counter-rotate hips and shoulders in the gait
+itself. Off = the clips as they were.
+
 Baked at 30 fps, `LINEAR` interpolation, then **keyframe-reduced** (keys that linear interpolation
 reproduces within 0.15° / 0.5 mm are dropped; first and last keys always kept so loops stay
 seamless). Rotation channels on every bone, `Hips` translation, and a `BowString` translation track

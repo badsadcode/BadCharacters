@@ -19,6 +19,7 @@ import { weaponClips } from './hold';
 import { withInteractions } from './interact';
 import { spreadClips } from './spread';
 import { plantStationaryFeet } from './ik';
+import { twistClips } from './twist';
 import { SPREAD, sv } from './races';
 import { buildWeapon, BuiltWeapon } from '../weapons/badgun';
 
@@ -348,6 +349,8 @@ export function generateCharacter(recipe: CharacterRecipe): Character {
   let clips = withInteractions(sk, buildClips(sk, { rightHandProp: rc.outfit.prop?.id }));
   // arm / leg spread: hanging limbs swing out so they don't pass through wide bodies (0 = as built)
   clips = spreadClips(sk, clips, SPREAD.arms * sv(rc.body.shape, 'armSpread'), SPREAD.legs * sv(rc.body.shape, 'legSpread'));
+  // hips and torso turn toward the hands in work / fighting clips (hands and feet stay put); off = as they were
+  if (rc.mesh.bodyTwist !== false) clips = twistClips(sk, clips);
   // feet that should stay put stay put (no sliding while the hips sway); off = the clips as they were
   if (rc.mesh.plantFeet !== false) clips = plantStationaryFeet(sk, clips);
   const weapon = recipe.weapon ? buildWeapon(recipe.weapon) : undefined;

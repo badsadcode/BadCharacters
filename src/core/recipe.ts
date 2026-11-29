@@ -891,6 +891,8 @@ export interface CharacterRecipe {
     lods?: boolean;
     /** pin the feet in clips where they should stay put (default on; false = the clips as they were) */
     plantFeet?: boolean;
+    /** hips and torso turn toward the hands in work and fighting clips (default on; false = the clips as they were) */
+    bodyTwist?: boolean;
     /** which animation clips go in the export (names); unset = all of them */
     clips?: string[];
     /** also export upper-body layer versions (Upper_*) of gesture / carry / aim clips */
