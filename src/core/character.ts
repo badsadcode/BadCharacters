@@ -13,7 +13,7 @@ import { appendMesh, computeNormals, emptyMesh, loftPart, MeshData, Part, simpli
 import { cullHidden } from './shell';
 import { add, cross, dot, qRotate, scale, sub, V3 } from './math';
 import { addPropBones } from './props';
-import { CharacterRecipe, GARMENTS, MaterialKind, SlotId, STYLES } from './recipe';
+import { CharacterRecipe, GARMENTS, MaterialKind, SlotId, SLOTS, STYLES } from './recipe';
 import { buildSkeleton, computeDims, Skeleton } from './skeleton';
 import { weaponClips } from './hold';
 import { withInteractions } from './interact';
@@ -54,6 +54,8 @@ export const UPPER_LAYERS = [
 export interface Primitive {
   material: string;
   mesh: MeshData;
+  /** with mesh.splitGarments: which separate mesh it belongs to ('body', a slot, 'prop') */
+  group?: string;
 }
 
 export interface Character {
@@ -179,7 +181,9 @@ function hideCoveredJoints(parts: Part[]): Part[] {
 }
 
 export function buildParts(rc: CharacterRecipe, sk: Skeleton, masks?: number[][], raw?: Part[]): { parts: Part[]; masks: number[][] } {
-  const parts = cullHidden(hideCoveredJoints(raw ?? buildRawParts(rc, sk)));
+  // separate clothes: keep the body whole under them (a game may take the jacket off)
+  const all = raw ?? buildRawParts(rc, sk);
+  const parts = rc.mesh.splitGarments ? all : cullHidden(hideCoveredJoints(all));
   const tol = SIMPLIFY[rc.mesh.detail] * sk.dims.u * (STYLES[rc.style]?.simplify ?? 1);
   const outMasks: number[][] = [];
   const out = parts.map((p, i) => {
@@ -203,20 +207,27 @@ export function sidesFor(p: Part, K: number): number {
   return K;
 }
 
-function meshesFor(parts: Part[], K: number, bevel = 0, section?: 'box'): Map<string, MeshData> {
+/** which mesh a part goes in when clothes are split: its slot, 'prop', or the body */
+export function garmentGroup(name: string): string {
+  const g = name.split('.')[0];
+  return (SLOTS as string[]).includes(g) || g === 'prop' ? g : 'body';
+}
+
+function meshesFor(parts: Part[], K: number, bevel = 0, section?: 'box', split = false): Map<string, MeshData> {
   const by = new Map<string, MeshData>();
   for (const p0 of parts) {
     // Boxy style: every body part, garment and hat gets the bevelled-box profile (props stay round)
     const keepRound = p0.lod === 'box' || /^prop|^glass/.test(p0.material);
     const p = keepRound ? p0 : section ? { ...p0, section } : bevel ? { ...p0, bevel } : p0;
-    if (!by.has(p.material)) by.set(p.material, emptyMesh());
+    const key = split ? `${garmentGroup(p0.name)}|${p.material}` : p.material;
+    if (!by.has(key)) by.set(key, emptyMesh());
     const m = emptyMesh();
     loftPart(p, sidesFor(p, K), m);
     // boxes get hard edges; everything else is smooth within the part
-    if (p.lod === 'box' || p.section === 'box') appendMesh(by.get(p.material)!, unweld(m));
+    if (p.lod === 'box' || p.section === 'box') appendMesh(by.get(key)!, unweld(m));
     else {
       computeNormals(m);
-      appendMesh(by.get(p.material)!, m);
+      appendMesh(by.get(key)!, m);
     }
   }
   return by;
@@ -274,7 +285,8 @@ export function generateCharacter(recipe: CharacterRecipe): Character {
   const bevel = STYLES[rc.style]?.bevel ?? 0;
   const section = STYLES[rc.style]?.section;
   snapGearSockets(sk, raw, K, bevel, section);
-  const by = meshesFor(parts, K, bevel, section);
+  const split = !!rc.mesh.splitGarments;
+  const by = meshesFor(parts, K, bevel, section, split);
   const order = [...by.keys()];
 
   // morph targets: rebuild with fat/muscle pushed to the extremes, on the SAME skeleton
@@ -289,7 +301,7 @@ export function generateCharacter(recipe: CharacterRecipe): Character {
     for (const [name, patch] of variants) {
       const vr: CharacterRecipe = { ...rc, body: { ...rc.body, ...patch } };
       const vsk: Skeleton = { ...sk, dims: { ...computeDims(vr), armDir: sk.dims.armDir } };
-      const vby = meshesFor(buildParts(vr, vsk, masks).parts, K, bevel, section);
+      const vby = meshesFor(buildParts(vr, vsk, masks).parts, K, bevel, section, split);
       const deltas = order.map((mat) => {
         const a = by.get(mat)!;
         const b = vby.get(mat);
@@ -302,7 +314,7 @@ export function generateCharacter(recipe: CharacterRecipe): Character {
     morphs = morphs.filter((m) => m.deltas.some((d) => d.positions.some((x) => Math.abs(x) > 1e-5)));
   }
 
-  let primitives: Primitive[] = order.map((material) => ({ material, mesh: by.get(material)! }));
+  let primitives: Primitive[] = order.map((key) => (split ? { material: key.split('|')[1], group: key.split('|')[0], mesh: by.get(key)! } : { material: key, mesh: by.get(key)! }));
   if (rc.mesh.shading === 'flat') {
     // faceted look: unweld; morph deltas are unwelded the same way
     primitives = primitives.map((p, pi) => {
@@ -317,7 +329,7 @@ export function generateCharacter(recipe: CharacterRecipe): Character {
         }
         mt.deltas[pi] = { positions: pos, normals: nrm };
       }
-      return { material: p.material, mesh: flat };
+      return { ...p, mesh: flat };
     });
   }
 

@@ -67,6 +67,12 @@ made in Blender. Rigid ones follow a bone (exactly where you modelled them) or s
 ones are skinned from the body under them, so they bend at the elbows and knees. They animate with
 the character and export in the same GLB. See [docs/ATTACH.md](docs/ATTACH.md).
 
+## Swappable clothes
+
+**Export settings → Clothes** writes each clothing slot as its own skinned mesh (Body, Top, Bottom,
+Feet, Head, Hair, Prop…), sharing one skeleton, with the body kept whole underneath: hide or swap
+them in your game for equipment and inventories.
+
 ## Exporting a selection of animations
 
 One `.glb` holds every clip you tick under **Export settings → Animations** (all by default). In

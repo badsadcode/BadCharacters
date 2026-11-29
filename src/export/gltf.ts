@@ -255,20 +255,35 @@ export function buildGltf(ch: Exportable, opts: GltfOptions = {}): { json: any; 
     }
     return prim;
   });
-  const mesh: any = { name: `${ch.recipe.name}_mesh`, primitives: prims };
-  if (ch.morphs.length) {
-    mesh.weights = ch.morphs.map(() => 0);
-    mesh.extras = { targetNames: ch.morphs.map((m) => m.name) };
+  // one mesh, or (separate clothes) one skinned mesh per group: Body, each clothing slot, Prop
+  const groups = new Map<string, number[]>();
+  ch.primitives.forEach((p, pi) => {
+    const g = (p as { group?: string }).group ?? '';
+    (groups.get(g) ?? groups.set(g, []).get(g)!).push(pi);
+  });
+  const baseName = ch.recipe.name.replace(/\s+/g, '_');
+  const order = [...groups.keys()].sort((a, b) => (a === 'body' ? -1 : b === 'body' ? 1 : 0));
+  const meshNodes: number[] = [];
+  for (const g of order) {
+    const mesh: any = { name: g ? `${ch.recipe.name}_${g}` : `${ch.recipe.name}_mesh`, primitives: groups.get(g)!.map((pi) => prims[pi]) };
+    if (ch.morphs.length) {
+      mesh.weights = ch.morphs.map(() => 0);
+      mesh.extras = { targetNames: ch.morphs.map((m) => m.name) };
+    }
+    json.meshes.push(mesh);
+    meshNodes.push(json.meshes.length - 1);
   }
-  json.meshes.push(mesh);
 
   const ibm: number[] = [];
   for (const b of sk.bones) ibm.push(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, r6(-b.world[0]), r6(-b.world[1]), r6(-b.world[2]), 1);
   json.skins.push({ name: 'Humanoid', skeleton: 0, joints: sk.bones.map((_, i) => i), inverseBindMatrices: bb.f32(ibm, 'MAT4') });
-  const meshNode = json.nodes.length;
-  // skinned mesh nodes live at the scene root: their own transform is ignored per spec
-  json.nodes.push({ name: ch.recipe.name.replace(/\s+/g, '_'), mesh: 0, skin: 0 });
-  json.scenes[0].nodes.push(meshNode);
+  // skinned mesh nodes live at the scene root: their own transform is ignored per spec; all share one skin
+  order.forEach((g, i) => {
+    const node = json.nodes.length;
+    const nm = !g ? baseName : g === 'body' ? `${baseName}_Body` : `${baseName}_${g[0].toUpperCase()}${g.slice(1)}`;
+    json.nodes.push({ name: nm, mesh: meshNodes[i], skin: 0, ...(g ? { extras: { badcharacters: { garment: g } } } : {}) });
+    json.scenes[0].nodes.push(node);
+  });
 
   // ── animations
   // a character recipe can pick which clips go in the file (all of them by default)

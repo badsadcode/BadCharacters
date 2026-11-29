@@ -110,6 +110,15 @@ Your own models can also be attached in the studio and exported with the charact
 - Props (the staff) are part of the skinned mesh, 100 % weighted to `RightHand`, in their own
   `Prop_*` material, so you can hide them by material.
 
+### Separate clothes (Export settings → Clothes)
+
+Ticked, the file has one skinned mesh **per clothing slot** instead of one mesh: `Name_Body`, `Name_Top`,
+`Name_Bottom`, `Name_Feet`, `Name_Head`, `Name_Hair`, `Name_Prop`… (each node's `extras.badcharacters.garment`
+says which). They all share the one skin and the same Fat / Muscle shape keys, so they animate
+together. The body underneath is kept **whole** (no hidden-surface culling), so a game can hide the
+helmet node or swap the boots for another character's and nothing is missing underneath. Costs some
+extra triangles.
+
 ## Animation clips
 
 | Clip | Loop | Notes |

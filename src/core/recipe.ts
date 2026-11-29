@@ -882,6 +882,8 @@ export interface CharacterRecipe {
     /** include hand props (staff, bow, crossbow) in the exported mesh. Off by default:
      *  the animations never need them, and most games bring their own weapons. */
     exportProps?: boolean;
+    /** clothes, hair and props as separate skinned meshes (a game can hide or swap them); the body underneath is kept whole */
+    splitGarments?: boolean;
     /** which animation clips go in the export (names); unset = all of them */
     clips?: string[];
     /** also export upper-body layer versions (Upper_*) of gesture / carry / aim clips */

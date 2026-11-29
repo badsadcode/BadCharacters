@@ -975,6 +975,8 @@ function buildUI() {
 
   const propsIn = $<HTMLInputElement>('in-props');
   propsIn.addEventListener('change', () => (recipe.mesh.exportProps = propsIn.checked));
+  const splitIn = $<HTMLInputElement>('in-split');
+  splitIn.addEventListener('change', () => ((recipe.mesh.splitGarments = splitIn.checked), changed()));
   pose.addEventListener('change', () => ((recipe.rig.restPose = pose.value as 'T' | 'A'), changed()));
   detail.addEventListener('change', () => ((recipe.mesh.detail = detail.value as never), changed()));
   shading.addEventListener('change', () => ((recipe.mesh.shading = shading.value as never), changed()));
@@ -985,6 +987,7 @@ function buildUI() {
     shading.value = recipe.mesh.shading;
     morphs.checked = recipe.mesh.morphs;
     propsIn.checked = !!recipe.mesh.exportProps;
+    splitIn.checked = !!recipe.mesh.splitGarments;
   });
 
   // section re-rolls
