@@ -195,3 +195,8 @@ dialog.feditor::backdrop { background: transparent; }
   .panel.right { grid-column: 1; grid-row: 3; max-height: 60vh; border-left: 0; border-top: 1px solid var(--line); }
   .panel.left, #left-creatures { grid-row: 4; }
 }
+
+/* animation fixes: toggles at the top of the Animations panel */
+.fixbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 8px; margin: 0 0 8px; border: 1px solid var(--line, #3a3456); border-radius: 8px; font-size: 12.5px; }
+.fixbar .fb-title { font-weight: 700; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.06em; font-size: 11px; }
+.fixbar label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; }

@@ -115,8 +115,6 @@
           <div class="row"><label>Layers</label><input id="in-layers" type="checkbox" /><span class="hint">also export upper-body layers (<code>Upper_*</code>): gestures, carrying and aiming that play over any walk or run</span></div>
           <p class="hint">Tick clips in the Animations panel on the right (☑ next to each clip, or "this tab" for a whole category). Every ticked clip goes into the one .glb: in Blender each becomes an Action, in Godot an animation in the AnimationPlayer.</p>
           <div class="row"><label>Clothes</label><input id="in-split" type="checkbox" /><span class="hint">separate meshes per clothing slot (Body, Top, Head, Feet…), body kept whole underneath, so a game can hide or swap them</span></div>
-          <div class="row"><label>Plant feet</label><input id="in-plant" type="checkbox" checked /><span class="hint">feet stay exactly where they stand in idles, gestures, aiming and tools (no sliding); untick for the animations as they were before</span></div>
-          <div class="row"><label>Body twist</label><input id="in-twist" type="checkbox" checked /><span class="hint">hips and torso turn toward the hands when chopping, digging, sawing, rowing, fighting (hands and feet stay where they were); untick for the animations as they were before</span></div>
           <div class="row"><label>LODs</label><input id="in-lods" type="checkbox" /><span class="hint">add lower-detail meshes for distance: <code>_LOD1</code> (about half) and <code>_LOD2</code> (very low, small details dropped); the viewer shows LOD0</span></div>
           <div class="row"><label>Props</label><input id="in-props" type="checkbox" /><span class="hint">export staff / bow / crossbow meshes (the viewer always previews them; animations never need them)</span></div>
         </section>
@@ -193,6 +191,11 @@
       <aside class="panel right" id="right">
         <div class="anim" id="clips">
           <div class="animhead"><h2>Animations</h2><button class="mini" id="anim-close" title="Hide this panel (🎬 Animations in the viewport brings it back)">✕</button></div>
+          <div class="fixbar" title="Automatic fixes applied to the animations (preview and export). Untick one to get the animations exactly as they were without it.">
+            <span class="fb-title">Fixes</span>
+            <label title="Feet stay exactly where they stand in idles, gestures, aiming and tools (no sliding). Untick for the animations as they were before."><input id="in-plant" type="checkbox" checked /> 🦶 Plant feet</label>
+            <label title="Hips and torso turn toward the hands when chopping, digging, sawing, fighting (hands and feet stay where they were). Untick for the animations as they were before."><input id="in-twist" type="checkbox" checked /> 🌀 Body twist</label>
+          </div>
           <input id="clip-search" type="search" placeholder="🔍 find a clip…" />
           <div class="cats" id="clip-cats"></div>
           <div class="layerbar" id="layer-bar" hidden><span class="lb-hint">🧍 These move only the <b>upper body</b> (a game blends them over any walk or run). Click one below, then pick what the legs do:</span><span class="lb-legs" id="layer-legs"></span></div>
