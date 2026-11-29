@@ -148,6 +148,8 @@ describe('animation', () => {
       'SitDown', 'StandUp', 'SitIdle', 'SitEat', 'SitDrink', 'SitType', 'Eat', 'Drink', 'Talk', 'SitGround', 'Sleep',
       'CrossArms', 'Listen', 'HandsInPockets', 'HandsInPocketsWalk', 'LeanWall', 'Point', 'Shrug', 'Clap', 'Stretch', 'Yawn', 'ScratchHead', 'CheckWatch', 'KnockDoor', 'PhoneCall', 'PhoneText', 'Read',
       'SweepOar', 'SweepOarHold', 'PoleRaft', 'DropAnchor', 'RaiseAnchor', 'ClimbOutOfWater', 'CarryLantern', 'CarryLanternWalk',
+      'LedgeHang', 'LedgeShimmyLeft', 'LedgeShimmyRight', 'LedgeClimbUp', 'LedgeClimbDown', 'LedgeLetGo', 'LedgeGrab', 'Fall', 'FallLand', 'DropDown',
+      'WallHugFront', 'WallHugFrontLeft', 'WallHugFrontRight', 'WallHugBack', 'WallHugBackLeft', 'WallHugBackRight',
       'DeathForward', 'DeathBackward', 'DeathLeft', 'DeathRight', 'DeathCrumple', 'DeathHeadshot',
       'GetUpFromBack', 'GetUpFromFront', 'HitHeadFront', 'HitHeadBack', 'HitTorsoFront', 'HitTorsoBack', 'HitArmLeft', 'HitLegLeft', 'HitArmRight', 'HitLegRight',
       'RestPose',

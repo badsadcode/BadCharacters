@@ -196,6 +196,13 @@ extra triangles.
 | `CarryLantern`, `CarryLanternWalk` | ✅ | a lantern held up by its bail in the left hand, out in front at shoulder height (also an upper-body layer) |
 | `WalkOld`, `WalkTired`, `WalkInjured`, `WalkSneak`, `WalkDrunk`, `WalkConfident`, `WalkHeavy`, `WalkScared`, `WalkHappy`, `WalkSad` | ✅ | **walk moods**: the character's own walk with a personality on top (stooped and shuffling, head down, a limp on the right leg, crouched and looking around, weaving, chest out and swaggering, rolling and wide, hunched and quick, bouncy, slow and droopy). In place; `extras.props.speedScale` = how fast it walks compared to `Walk` (move the character that much slower / faster) |
 | `IdleOld`, `IdleTired`, `IdleNervous`, `IdleConfident`, `IdleDrunk`, `IdleSad` | ✅ | idles to match the moods |
+| `LedgeHang`, `LedgeShimmyLeft`, `LedgeShimmyRight` | ✅ | hanging from a ledge by the hands; shimmying hand over hand (in place, `speed` in extras). **Origin = the ledge edge** (top surface at the wall face); the character hangs on the −Z side facing the wall (+Z) |
+| `LedgeClimbUp`, `LedgeClimbDown` | ❌ | mantle up from the hang (pull, lean over, foot up, crouch, stand `endsStandingAt` on top) and the reverse (start standing on top with your back to the drop) |
+| `LedgeLetGo`, `LedgeGrab` | ❌ | let go of the ledge into a fall / catch it while falling (starts 0.35·H below the hang) |
+| `Fall`, `FallLand` | ✅ / ❌ | falling (arms up, legs bicycling, in place) and landing in a deep crouch, then standing |
+| `DropDown` | ❌ | step off a drop of `dropHeight` (about hip height), fall, land `landsAt` ahead and below |
+| `WallHugFront`, `WallHugFrontLeft`, `WallHugFrontRight` | ✅ | facing a wall (`wallAhead`), palms flat on it, looking along it; side-stepping left / right (in place, `speed`): narrow ledges |
+| `WallHugBack`, `WallHugBackLeft`, `WallHugBackRight` | ✅ | back to a wall (`wallBehind`), palms on it behind, edging sideways |
 | `RestPose` | ✅ | the bind pose |
 
 **Arm / leg spread** (Body shape → Arm spread, Leg spread, or ↔ Auto-fit): wide bodies would have

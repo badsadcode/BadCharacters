@@ -16,7 +16,7 @@ export const CLIP_CATEGORIES: ClipCategory[] = [
   { id: 'death', label: 'Hits & deaths', icon: '💀', match: /^(Death|Hit|GetUp)/ },
   { id: 'weapons', label: 'Weapons', icon: '🔫', match: /^(Rifle|Pistol|Bow|Crossbow)/ },
   { id: 'combat', label: 'Combat', icon: '🥊', match: /^(Punch|Kick|Sword|Staff)/ },
-  { id: 'traverse', label: 'Climb & vault', icon: '🧗', match: /^(Climb|Ladder|RockClimb|Vault)/ },
+  { id: 'traverse', label: 'Climb & vault', icon: '🧗', match: /^(Climb|Ladder|RockClimb|Vault|Ledge|WallHug|DropDown|Fall)/ },
   { id: 'water', label: 'Water', icon: '🌊', match: /^(Swim|Float|Dive)/ },
   { id: 'ride', label: 'Ride & drive', icon: '🐎', match: /^(Ride|Drive|PushCart)/ },
   { id: 'tools', label: 'Tools & work', icon: '🪓', match: /^(Craft|Axe|Shovel|Saw|Hammer|Weld|Fish)/ },

@@ -10,9 +10,9 @@ import { DEG, qMul, qz, QI, qRotate } from './math';
 import type { Skeleton } from './skeleton';
 
 /** clips whose hands are placed on something: arms are left as they are */
-const HANDS_PLACED = /^(Upper_)?(Rifle|Pistol|Weapon_|Bow|Crossbow|Sword|Staff|Axe|Shovel|Saw|Hammer|Weld|Fish|Drive|Ride|PushCart|CarryBox|CarryLantern|SweepOar|PoleRaft|DropAnchor|RaiseAnchor|SitEat|SitDrink|SitType|Eat|Drink|Phone|Read|Craft|Climb|RockClimb|Ladder|OpenDoor|CloseDoor|Punch|Kick|Clap|CrossArms|HandsInPockets|CheckWatch|ScratchHead|Yawn|Point|Knock|Talk|LeanWall|Crawl|GetUp|Vault|Sit|StandUp|Sleep)/;
+const HANDS_PLACED = /^(Upper_)?(Rifle|Pistol|Weapon_|Bow|Crossbow|Sword|Staff|Axe|Shovel|Saw|Hammer|Weld|Fish|Drive|Ride|PushCart|CarryBox|CarryLantern|SweepOar|PoleRaft|DropAnchor|RaiseAnchor|SitEat|SitDrink|SitType|Eat|Drink|Phone|Read|Craft|Climb|RockClimb|Ladder|OpenDoor|CloseDoor|Punch|Kick|Clap|CrossArms|HandsInPockets|CheckWatch|ScratchHead|Yawn|Point|Knock|Talk|LeanWall|Crawl|GetUp|Vault|Sit|StandUp|Sleep|Ledge|WallHug|Fall|DropDown)/;
 /** clips whose feet are placed on something, or legs folded: legs are left as they are */
-const FEET_PLACED = /^(Upper_)?(Ride|Drive|Sit|StandUp|Sleep|Crawl|Death|GetUp|Climb|RockClimb|Ladder|Kick|Vault|Slide|Swim|Float|Dive|ClimbOutOfWater)/;
+const FEET_PLACED = /^(Upper_)?(Ride|Drive|Sit|StandUp|Sleep|Crawl|Death|GetUp|Climb|RockClimb|Ladder|Kick|Vault|Slide|Swim|Float|Dive|ClimbOutOfWater|Ledge|WallHug|Fall|DropDown)/;
 
 /**
  * Degrees of spread a body needs, measured against its own Idle: hanging arms should clear the
