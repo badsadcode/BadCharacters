@@ -47,6 +47,7 @@ describe('motion & Solitude contract', () => {
       if (c.motion.jaw) expect(c.skeleton.index[c.motion.jaw.bone]).toBeDefined();
       const code = solitudeProfile(c);
       if (c.motion.walk) expect(code).toContain('walks on legs');
+      else if (c.skeleton.index.Paddle1_L !== undefined) expect(code).toContain('Gloam.cs'); // own controller in Solitude
       else {
         expect(code).toContain('new CreatureProfile');
         expect(code).toContain(`Length = ${c.recipe.length}f`);

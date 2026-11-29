@@ -352,3 +352,140 @@ export function buildRay(s: RaySpec): CreatureBuild {
   return { bones: rig.bones, index: rig.index, parts, motion: { cycle: s.cycle, swim, temperament: s.temperament }, moveBone: 'Body', length: L * 0.35 + tailLen, grounded: false };
 }
 
+
+// ─────────────────────────────────────────────────────────────────────── segmented paddlers
+/**
+ * A long armoured swimmer (the Gloam): a chain of overlapping arched plates over a pale belly,
+ * a pair of oar-like paddles on each segment, a flat shovel head with a crown of small eyes, two
+ * long feelers and hooked mandibles folded underneath.
+ *
+ * Bones (same names as Solitude's placeholder Gloam.cs nodes): Seg0 (head) → Seg{n-1} (tail), each
+ * the child of the one in front; Paddle{i}_L / Paddle{i}_R on every segment but the head and tail
+ * tip; Jaw (the mandibles); Feeler_L_0/1, Feeler_R_0/1.
+ */
+export interface SegmentedSpec {
+  length: number;
+  segments: number;
+  /** body half-width and height as fractions of length, widest a quarter of the way back */
+  width: number;
+  height: number;
+  /** paddle length × body half-width */
+  paddle: number;
+  eyes: number;
+  feelers: number;
+  cycle: number;
+  temperament: 'Grazer' | 'Apex';
+}
+
+export function buildSegmented(s: SegmentedSpec): CreatureBuild {
+  const L = s.length;
+  const n = s.segments;
+  const sp = L / (n + 0.8); // the head is a bit longer than a segment
+  const rig = new Rig();
+  const parts: Part[] = [];
+  const headLen = sp * 1.8;
+  const front = L / 2;
+  // segment i spans z from zf(i) to zf(i) - sp; the head (Seg0) covers the first headLen
+  const zf = (i: number) => (i === 0 ? front : front - headLen - (i - 1) * sp);
+  const zc = (i: number) => (i === 0 ? front - headLen * 0.55 : zf(i) - sp * 0.5);
+  // width / height along the body: shovel head, widest a quarter back, tapering to the tail
+  const prof = (t: number) => {
+    const w = t < 0.25 ? lerp(0.85, 1, t / 0.25) : lerp(1, 0.32, ((t - 0.25) / 0.75) ** 1.3);
+    return { w: w * s.width * L, h: (t < 0.25 ? lerp(0.6, 1, t / 0.25) : lerp(1, 0.45, (t - 0.25) / 0.75)) * s.height * L };
+  };
+  for (let i = 0; i < n; i++) rig.add(`Seg${i}`, i ? `Seg${i - 1}` : null, [0, 0, zf(i) - (i === 0 ? headLen * 0.85 : 0)]);
+  // ── belly: one continuous pale underside, smoothly skinned along the chain
+  const joints: [string, number][] = [];
+  for (let i = 0; i < n; i++) joints.push([`Seg${i}`, (front - zf(i)) / L]);
+  const belly: Ring[] = [];
+  const M = n * 3 + 4;
+  for (let k = 0; k <= M; k++) {
+    const t = k / M;
+    const z = front - headLen * 0.4 - t * (L - headLen * 0.4);
+    const { w, h } = prof((front - z) / L);
+    belly.push(ring([0, -h * 0.15, z], X, Y, w * 0.86, h * 0.55, 2.4, chainWeights(rig, joints, (front - z) / L)));
+  }
+  parts.push({ name: 'belly', material: 'fin', uv: { mode: 'wrap' }, capStart: true, capEnd: true, rings: belly });
+  // ── plates: arched shells, each a little larger at the back so it overlaps the next
+  for (let i = 1; i < n; i++) {
+    const z0 = zf(i) + sp * 0.12;
+    const z1 = zf(i) - sp * 1.05;
+    const rings: Ring[] = [];
+    for (const [f, k, up] of [[0, 0.9, 0.02], [0.15, 1.0, 0.06], [0.85, 1.04, 0.08], [1, 0.98, 0.03]] as const) {
+      const z = lerp(z0, z1, f);
+      const { w, h } = prof((front - z) / L);
+      rings.push(ring([0, h * (0.1 + up), z], X, Y, w * k, h * 0.62 * k, 2.1, rig.w([`Seg${i}`, 1])));
+    }
+    parts.push({ name: `plate.${i}`, material: 'skin', uv: { mode: 'wrap' }, capStart: true, capEnd: true, rings });
+  }
+  // ── head: a flat shovel, upturned lip at the front
+  const hw = prof(0).w;
+  const hh = prof(0).h;
+  const head: Ring[] = [];
+  for (const [f, k, kh, lift] of [[0, 1.02, 0.55, 0.08], [0.25, 1.08, 0.62, 0.05], [0.6, 1.0, 0.55, 0.02], [0.88, 0.82, 0.32, 0.0], [1, 0.62, 0.16, 0.05]] as const) {
+    const z = lerp(zf(0) - headLen, zf(0), f);
+    head.push(ring([0, hh * lift, z], X, Y, hw * k, hh * kh, 2.6, rig.w(['Seg0', 1])));
+  }
+  parts.push({ name: 'head', material: 'skin', uv: { mode: 'wrap' }, capStart: true, capEnd: true, rings: head });
+  // a crown of small pale eyes on top of the head
+  for (let e = 0; e < s.eyes; e++) {
+    const a = Math.PI * (0.18 + (0.64 * e) / Math.max(1, s.eyes - 1));
+    const c: V3 = [Math.cos(a) * hw * 0.42, hh * 0.38, zf(0) - headLen * 0.42 + Math.sin(a) * headLen * 0.22];
+    parts.push(blob(`eye.${e}`, 'eye', c, Math.max(0.03, 0.0045 * L), rig.w(['Seg0', 1]), 0.7));
+  }
+  // ── feelers: two long antennae sweeping out and back
+  for (const sd of [1, -1] as const) {
+    const side = sd > 0 ? 'L' : 'R';
+    const base: V3 = [sd * hw * 0.35, hh * 0.12, zf(0) - headLen * 0.08];
+    // forward and out, then sweeping back along the sides (about 40% of the body long)
+    const mid: V3 = add(base, [sd * L * 0.05, L * 0.03, L * 0.08 * s.feelers]);
+    const b0 = rig.add(`Feeler_${side}_0`, 'Seg0', base);
+    const b1 = rig.add(`Feeler_${side}_1`, b0, mid);
+    const pts = smoothPath([base, add(base, [sd * L * 0.03, L * 0.025, L * 0.05]), mid, add(base, [sd * L * 0.12 * s.feelers, L * 0.03, L * 0.03 * s.feelers]), add(base, [sd * L * 0.17 * s.feelers, L * 0.01, -L * 0.12 * s.feelers]), add(base, [sd * L * 0.2 * s.feelers, -L * 0.01, -L * 0.3 * s.feelers])], 10);
+    const r0 = 0.006 * L;
+    parts.push({ ...chainTube(rig, `feeler.${side}`, 'skin', pts, pts.map((_, i) => r0 * (1 - (0.9 * i) / (pts.length - 1)) + 0.002 * L), [b0, b1], 2.2), lod: 'small' });
+  }
+  // ── mandibles: two hooks folded back under the head on one Jaw bone
+  const jawPivot: V3 = [0, -hh * 0.3, zf(0) - headLen * 0.15];
+  rig.add('Jaw', 'Seg0', jawPivot);
+  for (const sd of [1, -1] as const) {
+    const b: V3 = [sd * hw * 0.32, jawPivot[1], jawPivot[2]];
+    const pts = smoothPath([b, add(b, [sd * hw * 0.08, -hh * 0.12, -headLen * 0.22]), add(b, [sd * hw * 0.02, -hh * 0.18, -headLen * 0.45]), add(b, [-sd * hw * 0.12, -hh * 0.12, -headLen * 0.55])], 6);
+    const r = 0.012 * L;
+    parts.push({ ...chainTube(rig, `mandible.${sd}`, 'teeth', pts, [r, r * 0.9, r * 0.75, r * 0.55, r * 0.3, r * 0.05], ['Jaw'], 2.3), lod: 'small' });
+  }
+  // ── paddles: an oar on each side of every segment but the head and the tail tip
+  const swim: Channel[] = [];
+  for (let i = 1; i < n - 1; i++) {
+    const { w, h } = prof((front - zc(i)) / L);
+    const len = s.paddle * w;
+    for (const sd of [1, -1] as const) {
+      const side = sd > 0 ? 'L' : 'R';
+      const hip: V3 = [sd * w * 0.82, -h * 0.25, zc(i)];
+      const bone = rig.add(`Paddle${i}_${side}`, `Seg${i}`, hip);
+      const tip: V3 = add(hip, [sd * len, -len * 0.35, -len * 0.18]);
+      const pts = smoothPath([hip, add(hip, scale(sub(tip, hip), 0.45)), add(hip, scale(sub(tip, hip), 0.75)), tip], 5);
+      const r = 0.07 * w;
+      // a round shaft that flattens into a broad blade facing fore-aft (it pushes water backward)
+      const radii = [r, r * 0.8, r * 2.6, r * 3.0, r * 1.6];
+      const p = chainTube(rig, `paddle.${i}.${side}`, 'skin', pts, radii, [bone], 2.4, Z, 0.25);
+      parts.push({ ...p, lod: 'small' });
+      // metachronal rowing, back to front: the stroke sweeps the blade back, the return lifts it
+      const ph = (n - i) * 0.55 + (sd > 0 ? 0 : Math.PI);
+      swim.push({ bone, axis: 'yaw', amp: 0.55, phase: ph });
+      swim.push({ bone, axis: 'roll', amp: 0.18, phase: ph + Math.PI / 2 });
+    }
+  }
+  // the body: a slow S-wave from head to tail
+  for (let i = 1; i < n; i++) swim.push({ bone: `Seg${i}`, axis: 'yaw', amp: 0.045 + 0.02 * (i / n), phase: i * 0.42 });
+  for (const sd of ['L', 'R']) swim.push({ bone: `Feeler_${sd}_1`, axis: 'pitch', amp: 0.12, phase: sd === 'L' ? 0 : 1.2 });
+  return {
+    bones: rig.bones,
+    index: rig.index,
+    parts,
+    motion: { cycle: s.cycle, swim, temperament: s.temperament, jaw: { bone: 'Jaw', rest: 0, open: -1.0, closed: 0.05 } },
+    moveBone: 'Seg0',
+    length: L,
+    grounded: false,
+  };
+}

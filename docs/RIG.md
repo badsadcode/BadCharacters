@@ -210,6 +210,8 @@ no shape keys and are never split into separate clothes.
 | `DropDown` | ❌ | step off a drop of `dropHeight` (about hip height), fall, land `landsAt` ahead and below |
 | `WallHugFront`, `WallHugFrontLeft`, `WallHugFrontRight` | ✅ | facing a wall (`wallAhead`), palms flat on it, looking along it; side-stepping left / right (in place, `speed`): narrow ledges |
 | `WallHugBack`, `WallHugBackLeft`, `WallHugBackRight` | ✅ | back to a wall (`wallBehind`), palms on it behind, edging sideways |
+| `CorpseFaceDown`, `CorpseOnBack`, `CorpseOnSide` | ✅ | **dead crew**: still bodies, the last frame of `DeathForward` / `DeathBackward` / `DeathLeft` held |
+| `CorpseSlumpedWall`, `CorpseSlumpedDesk`, `CorpseCurled`, `CorpseFloating` | ✅ | sitting slumped against a wall (`wallBehind`), slumped over a desk in a chair, curled on the side, drifting limp in water (slow loop, centred on the hips) |
 | `RestPose` | ✅ | the bind pose |
 
 **Arm / leg spread** (Body shape → Arm spread, Leg spread, or ↔ Auto-fit): wide bodies would have

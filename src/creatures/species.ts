@@ -4,10 +4,10 @@
  */
 import type { CreatureBuild } from './core';
 import { buildFish, FishSpec } from './fish';
-import { buildLegged, buildRay, buildTentacled } from './plans';
+import { buildLegged, buildRay, buildSegmented, buildTentacled } from './plans';
 import type { CreatureRecipe } from './generate';
 
-export type Plan = 'fish' | 'tentacled' | 'legged' | 'ray';
+export type Plan = 'fish' | 'tentacled' | 'legged' | 'ray' | 'segmented';
 
 export interface Species {
   label: string;
@@ -42,6 +42,15 @@ function fish(rc: CreatureRecipe, s: Omit<FishSpec, 'length'>): CreatureBuild {
 const baseMods = (o: Partial<CreatureRecipe['mods']> = {}): CreatureRecipe['mods'] => ({ gape: 1, teeth: 1, fins: 1, glow: 0, blotch: 0.4, scars: false, ...o });
 
 export const SPECIES = {
+  gloam: {
+    label: 'The Gloam',
+    blurb: 'The deep hunter that comes for light: 24 metres of armoured plates and rowing paddles, six pale eyes, mandibles folded underneath. For Solitude.',
+    plan: 'segmented',
+    length: [20, 28],
+    colors: { base: '#3a3532', belly: '#7e766a', accent: '#151212', fin: '#7e766a', eye: '#d6ecc8', glow: '#d6ecc8', mouth: '#2a1a18' },
+    mods: baseMods({ blotch: 0.15 }),
+    build: (rc) => buildSegmented({ length: rc.length, segments: 14, width: 0.08, height: 0.06, paddle: 1.6 * rc.mods.fins, eyes: 6, feelers: 1, cycle: 0.45, temperament: 'Apex' }),
+  },
   megalodon: {
     label: 'Megalodon',
     blurb: 'An abyssal variant of the shark you were already afraid of.',

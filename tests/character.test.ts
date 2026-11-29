@@ -150,7 +150,9 @@ describe('animation', () => {
       'SweepOar', 'SweepOarHold', 'PoleRaft', 'DropAnchor', 'RaiseAnchor', 'ClimbOutOfWater', 'CarryLantern', 'CarryLanternWalk',
       'LedgeHang', 'LedgeShimmyLeft', 'LedgeShimmyRight', 'LedgeClimbUp', 'LedgeClimbDown', 'LedgeLetGo', 'LedgeGrab', 'Fall', 'FallLand', 'DropDown',
       'WallHugFront', 'WallHugFrontLeft', 'WallHugFrontRight', 'WallHugBack', 'WallHugBackLeft', 'WallHugBackRight',
+      'CorpseSlumpedWall', 'CorpseSlumpedDesk', 'CorpseCurled', 'CorpseFloating',
       'DeathForward', 'DeathBackward', 'DeathLeft', 'DeathRight', 'DeathCrumple', 'DeathHeadshot',
+      'CorpseFaceDown', 'CorpseOnBack', 'CorpseOnSide',
       'GetUpFromBack', 'GetUpFromFront', 'HitHeadFront', 'HitHeadBack', 'HitTorsoFront', 'HitTorsoBack', 'HitArmLeft', 'HitLegLeft', 'HitArmRight', 'HitLegRight',
       'RestPose',
     ]);

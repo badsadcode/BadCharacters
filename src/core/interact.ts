@@ -5,6 +5,7 @@
  *
  * Conventions as everywhere: facing +Z, left = +X, metres, y = 0 is the floor.
  */
+import { corpsesFromDeaths, liftOffFloor } from './corpses';
 import { add, DEG, lerp, norm, qChain, qMul, Quat, qRotate, qx, qy, qz, QI, sub, V3 } from './math';
 import { Clip, Pose, worldPose } from './anim';
 import { frameMap, solveArm } from './hold';
@@ -221,5 +222,7 @@ export function withInteractions(sk: Skeleton, clips: Clip[]): Clip[] {
   const rest = clips.filter((c) => c.name === 'RestPose');
   const others = clips.filter((c) => c.name !== 'RestPose');
   const inter = interactionClips(sk, clips);
-  return [...others, ...inter, ...actionClips(sk, clips), ...deathClips(sk), ...reactionClips(sk, clips), ...rest];
+  // limbs never end up in the floor (the falls used to leave a hand or foot under it)
+  const deaths = deathClips(sk).map((c) => ({ ...c, sample: (t: number) => liftOffFloor(sk, c.sample(t)) }));
+  return [...others, ...inter, ...actionClips(sk, clips), ...deaths, ...corpsesFromDeaths(deaths), ...reactionClips(sk, clips), ...rest];
 }
