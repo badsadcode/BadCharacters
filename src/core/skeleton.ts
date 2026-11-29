@@ -80,6 +80,8 @@ export interface Dims {
   faceScale: number;
   /** race & fine-slider extras */
   jaw: number;
+  /** head shape, -1 … 1 each (0 = the style's own head): see races.ts SHAPE_SLIDERS */
+  headShape: { chin: number; cheeks: number; brow: number; skullTop: number; skullBack: number; taper: number };
   ears: EarShape;
   earScale: number;
   noseScale: number;
@@ -117,7 +119,9 @@ export function computeDims(rc: CharacterRecipe): Dims {
   const R = (x: number) => (rb === undefined ? x : 1 + (x - 1) * rb);
   const sh = b.shape;
   const k = (key: Parameters<typeof sv>[1], amt: number) => 1 + amt * sv(sh, key);
-  const headH = (H / (st.headsTall * R(race.headsTall))) * b.headScale;
+  // head height ↔ width: a longer head is narrower for the same size, so it isn't just bigger
+  const headLong = k('headLength', 0.14);
+  const headH = (H / (st.headsTall * R(race.headsTall))) * b.headScale * headLong;
   const neckLen = st.neck * headH * race.neckLen * k('neckLength', 0.6);
   const chinY = H - headH;
   const neckBaseY = chinY - neckLen;
@@ -160,8 +164,8 @@ export function computeDims(rc: CharacterRecipe): Dims {
     H,
     u,
     headH,
-    headHW: headH * st.headW * lerp(1, 0.95, g) * (1 + 0.08 * f) * race.headW * k('headWidth', 0.2),
-    headHD: headH * st.headD * k('headDepth', 0.2),
+    headHW: (headH / headLong) * st.headW * lerp(1, 0.95, g) * (1 + 0.08 * f) * race.headW * k('headWidth', 0.2),
+    headHD: (headH / headLong) * st.headD * k('headDepth', 0.2),
     chinY,
     neckBaseY,
     neckR: Math.min(headH * st.headW * 0.6 * race.headW, u * (lerp(0.058, 0.046, g) + 0.018 * m + 0.016 * f) * Math.sqrt(T) * R(race.neckThick) * k('neckThickness', 0.3)),
@@ -207,6 +211,7 @@ export function computeDims(rc: CharacterRecipe): Dims {
     eyeLine: st.eyeLine,
     faceScale: st.faceScale * race.face,
     jaw: race.jaw * k('jaw', 0.2),
+    headShape: { chin: sv(sh, 'chin'), cheeks: sv(sh, 'cheekbones'), brow: sv(sh, 'brow'), skullTop: sv(sh, 'skullTop'), skullBack: sv(sh, 'skullBack'), taper: sv(sh, 'headTaper') },
     ears: race.ears,
     earScale: race.earScale * k('earSize', 0.5),
     noseScale: race.nose * k('noseSize', 0.5),

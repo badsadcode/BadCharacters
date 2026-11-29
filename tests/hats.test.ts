@@ -3,6 +3,7 @@ import { buildRawParts } from '../src/core/character';
 import { Part, ringPoint, Ring } from '../src/core/loft';
 import { randomRecipe, StyleId, STYLES } from '../src/core/recipe';
 import { buildSkeleton } from '../src/core/skeleton';
+import { HEAD_PRESETS } from '../src/core/races';
 
 /** world-space outline points of a part */
 function points(p: Part, n = 32) {
@@ -60,6 +61,29 @@ describe('hats enclose heads (no scalp poking through)', () => {
         const lowest = Math.min(...body.map((r) => r.c[1]));
         const pokes = points(head).filter((P) => P[1] > lowest + 1e-4 && !inside(body, P));
         expect(pokes.length, `${pokes.length} head points outside the ${id}`).toBe(0);
+      });
+    }
+  }
+});
+
+describe('hats still enclose every head shape', () => {
+  for (const style of ['realistic', 'stylized', 'blocky', 'chibi', 'brick'] as StyleId[]) {
+    for (const [pid, pr] of Object.entries(HEAD_PRESETS)) {
+      it(`${style} / ${pid}`, () => {
+        const bad: string[] = [];
+        for (const [id, partName] of HATS) {
+          const rc = randomRecipe(5, style, 'wizard');
+          rc.body.shape = { ...pr.shape };
+          rc.outfit.head = { id, color: '#3355aa', color2: '#ffcc00' };
+          const parts = buildRawParts(rc, buildSkeleton(rc));
+          const head = parts.find((p) => p.name === 'head')!;
+          const hat = parts.find((p) => p.name === partName)!;
+          const body = hat.rings.filter((r, i, all) => !(i === 0 && all[1] && Math.abs(all[1].c[1] - r.c[1]) < 1e-9) && !(i === all.length - 1 && Math.abs(all[i - 1].c[1] - r.c[1]) < 1e-9));
+          const lowest = Math.min(...body.map((r) => r.c[1]));
+          const pokes = points(head).filter((P) => P[1] > lowest + 1e-4 && !inside(body, P));
+          if (pokes.length) bad.push(`${id}: ${pokes.length}`);
+        }
+        expect(bad).toEqual([]);
       });
     }
   }

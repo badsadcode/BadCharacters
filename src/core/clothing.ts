@@ -478,6 +478,23 @@ export function buildClothing(rc: CharacterRecipe, sk: Skeleton, body: PartMap):
       out[j] = { ...p, ragged: { end: rag * 1.5, seed: j } };
     }
   }
+  // a longer back of the skull (head shape) grows backward only: stretch hats back to match, the
+  // front (and the brim over the face) stays where it was
+  const skullBack = d.headShape.skullBack;
+  if (skullBack > 0) {
+    for (const [j, p] of out.entries()) {
+      if (p.material.split('.')[0] !== 'head') continue;
+      out[j] = {
+        ...p,
+        rings: p.rings.map((r) => {
+          if (Math.abs(r.p[0]) < 0.99 || Math.abs(r.q[2]) < 0.99) return r; // only level rings
+          const t = (r.c[1] - d.chinY) / d.headH;
+          const ext = skullBack * d.headHD * (t < 0.6 ? 0.14 * Math.max(0, t) / 0.6 : 0.14 + 0.22 * Math.min(1, (t - 0.6) / 0.26));
+          return { ...r, c: [r.c[0], r.c[1], r.c[2] - ext / 2] as V3, b: r.b + ext / 2 };
+        }),
+      };
+    }
+  }
   return out;
 }
 

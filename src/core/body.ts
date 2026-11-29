@@ -83,8 +83,22 @@ export function buildBody(rc: CharacterRecipe, sk: Skeleton): PartMap {
 
   // ───────────────────────────────────────────────────────────────── head
   const jaw = lerp(1, lerp(0.9, 0.82, g) + 0.1 * rc.body.fat, def) * d.jaw;
-  const H = (t: number, aw: number, bd: number, z: number, tag: string) =>
-    ring([0, d.chinY + t * d.headH, z * d.headHD], X, Z, d.headHW * aw, d.headHD * bd, n, W(['Head', 1]), { tag });
+  // head shape: each ring's width / depth / forward offset nudged by the shape sliders (all 0 =
+  // the style's own head, unchanged). Lengthening the back of the skull grows the depth backward
+  // only, so the face stays where it is.
+  const hs = d.headShape;
+  const shapeOf: Record<string, [number, number, number]> = {
+    chin: [Math.max(0.4, 1 + 0.28 * hs.chin - 0.22 * hs.taper), 1 + 0.08 * hs.chin, 0.14 * hs.chin],
+    jaw: [1 + 0.08 * hs.chin - 0.18 * hs.taper, 1, 0.04 * hs.chin],
+    cheek: [1 + 0.1 * hs.cheeks - 0.04 * hs.taper, 1 + 0.03 * hs.cheeks, 0],
+    brow: [1 + 0.05 * hs.taper, 1 + 0.06 * hs.brow + 0.07 * hs.skullBack, 0.07 * hs.brow - 0.07 * hs.skullBack],
+    crown: [1 + 0.1 * hs.taper + 0.06 * hs.skullTop, 1 + 0.18 * hs.skullBack + 0.05 * hs.skullTop, -0.18 * hs.skullBack],
+    top: [Math.max(0.3, 1 + 0.35 * hs.skullTop + 0.1 * hs.taper), Math.max(0.3, 1 + 0.35 * hs.skullTop + 0.14 * hs.skullBack), -0.15 * hs.skullBack],
+  };
+  const H = (t: number, aw: number, bd: number, z: number, tag: string) => {
+    const [kw, kd, dz] = shapeOf[tag] ?? [1, 1, 0];
+    return ring([0, d.chinY + t * d.headH, (z + dz) * d.headHD], X, Z, d.headHW * aw * kw, d.headHD * bd * kd, n, W(['Head', 1]), { tag });
+  };
   parts.head = {
     name: 'head',
     material: 'face',

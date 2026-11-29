@@ -143,7 +143,14 @@ export const SHAPE_SLIDERS = [
   ['neckThickness', 'Neck thickness', 'Head'],
   ['headWidth', 'Head width', 'Head'],
   ['headDepth', 'Head depth', 'Head'],
+  ['headLength', 'Head length ↕', 'Head'],
   ['jaw', 'Jaw', 'Head'],
+  ['chin', 'Chin (receding ↔ strong)', 'Head'],
+  ['cheekbones', 'Cheekbones', 'Head'],
+  ['brow', 'Brow ridge', 'Head'],
+  ['skullTop', 'Skull top (domed ↔ flat)', 'Head'],
+  ['skullBack', 'Back of skull', 'Head'],
+  ['headTaper', 'Pear ↔ egg', 'Head'],
   ['earSize', 'Ear size', 'Face'],
   ['noseSize', 'Nose size', 'Face'],
   ['eyeSize', 'Eye size', 'Face'],
@@ -152,6 +159,23 @@ export const SHAPE_SLIDERS = [
 ] as const;
 export type ShapeKey = (typeof SHAPE_SLIDERS)[number][0];
 export type Shape = Partial<Record<ShapeKey, number>>;
+
+/** head-shape slider keys (presets set these and leave the rest of the body alone) */
+export const HEAD_KEYS = ['headWidth', 'headDepth', 'headLength', 'jaw', 'chin', 'cheekbones', 'brow', 'skullTop', 'skullBack', 'headTaper'] as const;
+/** head shapes: starting points for the head sliders */
+export const HEAD_PRESETS: Record<string, { label: string; shape: Shape }> = {
+  neutral: { label: 'Neutral', shape: {} },
+  round: { label: 'Round', shape: { headWidth: 0.3, headLength: -0.4, jaw: 0.2, chin: -0.3, skullTop: -0.3 } },
+  square: { label: 'Square', shape: { headWidth: 0.25, jaw: 0.8, chin: 0.5, skullTop: 0.8, headTaper: -0.2 } },
+  long: { label: 'Long', shape: { headLength: 0.9, headWidth: -0.3, jaw: -0.2, chin: 0.3 } },
+  egg: { label: 'Egg', shape: { headTaper: 0.8, skullTop: -0.4, jaw: -0.4, chin: -0.2 } },
+  heart: { label: 'Heart', shape: { headTaper: 0.7, cheekbones: 0.6, jaw: -0.5, chin: -0.2, brow: -0.2 } },
+  pear: { label: 'Pear', shape: { headTaper: -0.8, jaw: 0.6, skullTop: -0.2, cheekbones: 0.2 } },
+  flattop: { label: 'Flat-top', shape: { skullTop: 1, jaw: 0.3, headLength: -0.2 } },
+  brute: { label: 'Brute', shape: { headWidth: 0.4, jaw: 1, chin: 0.8, brow: 1, cheekbones: 0.5, skullTop: 0.4, skullBack: -0.4, headLength: -0.2 } },
+  narrow: { label: 'Narrow', shape: { headWidth: -0.5, headDepth: 0.2, jaw: -0.3, cheekbones: -0.3, headLength: 0.3 } },
+  longskull: { label: 'Long skull', shape: { skullBack: 1, headLength: 0.3, brow: 0.3 } },
+};
 
 /** slider value, clamped, with an optional race default added (posture) */
 export const sv = (s: Shape | undefined, k: ShapeKey) => Math.max(-1, Math.min(1, s?.[k] ?? 0));

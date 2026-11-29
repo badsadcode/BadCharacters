@@ -13,7 +13,7 @@ import { generateCreature, CreatureRecipe } from '../creatures/generate';
 import { randomCreature, SPECIES, SpeciesId } from '../creatures/species';
 import { solitudeProfile } from '../creatures/solitude';
 import { PRESETS } from '../core/presets';
-import { RaceId, RACES, SHAPE_SLIDERS } from '../core/races';
+import { HEAD_KEYS, HEAD_PRESETS, RaceId, RACES, SHAPE_SLIDERS } from '../core/races';
 import { PATTERNS, PatternId } from '../core/patterns';
 import { createRigMode } from './rigmode';
 import { CLIP_CATEGORIES, clipCategory } from '../core/categories';
@@ -643,6 +643,27 @@ function buildUI() {
       h.className = 'subhead';
       h.textContent = grp;
       shp.appendChild(h);
+      if (grp === 'Head') {
+        // head shapes: presets for the head sliders below (the rest of the body is left alone)
+        const row = document.createElement('div');
+        row.className = 'chips headpresets';
+        for (const [pid, pr] of Object.entries(HEAD_PRESETS)) {
+          const b = document.createElement('button');
+          b.className = 'chip';
+          b.textContent = pr.label;
+          b.title = 'Head shape preset: sets the head sliders, then tweak them';
+          b.addEventListener('click', () => {
+            const next = { ...(recipe.body.shape ?? {}) };
+            for (const k of HEAD_KEYS) delete next[k];
+            recipe.body.shape = { ...next, ...pr.shape };
+            syncAll();
+            changed();
+            void pid;
+          });
+          row.appendChild(b);
+        }
+        shp.appendChild(row);
+      }
     }
     syncers.push(
       slider(shp, label, -1, 1, 0.01, () => recipe.body.shape?.[key] ?? 0, (v) => (recipe.body.shape = { ...(recipe.body.shape ?? {}), [key]: v }), (v) => (v > 0 ? '+' : '') + v.toFixed(2)),
