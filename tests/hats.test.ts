@@ -44,6 +44,8 @@ const HATS: [string, string][] = [
   ['bandana', 'head.bandana'],
   ['conical', 'head.conical'],
   ['pith', 'head.pith'],
+  ['tricorn', 'head.tricorn'],
+  ['bicorne', 'head.bicorne'],
 ];
 
 describe('hats enclose heads (no scalp poking through)', () => {

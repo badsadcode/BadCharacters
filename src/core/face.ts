@@ -77,6 +77,48 @@ export function paintFace(face: FaceParams, skinHex: string, d: Dims, head: Part
   const ew = Math.max(2, Math.round(0.2 * hw * pxX * fs * d.eyeSize));
   const eh = Math.max(1, Math.round(0.07 * d.headH * pxY * fs * d.eyeSize));
 
+  if (d.skull) {
+    // a skull: deep sockets with a faint glint (the iris colour), a nose hole, cheek hollows and teeth
+    const hole: RGB = mix(skin, [12, 8, 10], 0.92);
+    const shade: RGB = mix(skin, [60, 45, 30], 0.35);
+    // sockets sized from the head itself, not the style's (often tiny) eyes
+    const sw = Math.max(3, Math.round(0.36 * hw * pxX));
+    const sh = Math.max(3, Math.round(0.2 * d.headH * pxY));
+    for (const s of [-1, 1]) {
+      const x0 = Math.round(cx + s * eyeDX * 1.05 - sw / 2);
+      const y0 = Math.round(eyeY - sh / 2);
+      rect(x0 - 1, y0 - 1, sw + 2, sh + 2, shade);
+      rect(x0, y0, sw, sh, hole);
+      // round the corners off
+      for (const [ox, oy] of [[0, 0], [sw - 1, 0], [0, sh - 1], [sw - 1, sh - 1]]) set(x0 + ox, y0 + oy, shade);
+      set(Math.round(cx + s * eyeDX * 1.05), Math.round(eyeY), mix(iris, [255, 255, 255], 0.2), 0.85);
+      // cheek hollow below each socket
+      rect(Math.round(cx + s * eyeDX * 1.25 - sw / 3), y0 + sh + 2, Math.max(2, Math.round(sw / 2)), 2, shade);
+    }
+    // nose: an upside-down heart, two dark nostrils meeting at the top
+    const ny = Math.round(row(d.eyeLine - 0.15));
+    const nh = Math.max(2, Math.round(0.09 * d.headH * pxY));
+    for (let j = 0; j < nh; j++) {
+      const w = Math.max(1, Math.round((j / nh) * Math.max(2, 0.12 * hw * pxX)));
+      rect(Math.round(cx - w), ny + j - nh + 1, w * 2, 1, hole);
+    }
+    set(Math.round(cx) - 1, ny, skin);
+    // teeth: a row of upper and lower teeth with dark gaps, no lips
+    const ty = Math.round(row(Math.max(0.14, d.eyeLine - 0.3)));
+    const tw = Math.max(6, Math.round(0.55 * hw * pxX));
+    const tx = Math.round(cx - tw / 2);
+    rect(tx - 1, ty - 3, tw + 2, 6, hole);
+    for (let i = 0; i < tw; i++) {
+      if (i % 2 === 0) continue;
+      rect(tx + i, ty - 2, 1, 2, mix(skin, [255, 250, 235], 0.25));
+      rect(tx + i, ty + 1, 1, 2, mix(skin, [255, 250, 235], 0.15));
+    }
+    // a few cracks
+    const crack: RGB = mix(skin, [40, 30, 20], 0.6);
+    for (let i = 0; i < Math.max(3, Math.round(sh * 0.8)); i++) set(Math.round(cx + eyeDX * 0.4 + i * 0.4), Math.round(eyeY - sh / 2 - 2 - i), crack);
+    return { width: W, height: H, rgba };
+  }
+
   for (const s of [-1, 1]) {
     // s = +1 is the image's right = the character's left (it faces +Z, we look at it from +Z)
     const ex = Math.round(cx + s * eyeDX - ew / 2);

@@ -25,6 +25,7 @@ export const PATTERNS = {
   grime: 'Grimy / worn',
   bloody: 'Bloodstained',
   patched: 'Patched',
+  bandage: 'Bandages',
 } as const;
 export type PatternId = keyof typeof PATTERNS;
 
@@ -155,6 +156,21 @@ export function paintPattern(id: PatternId, color: string, color2: string, seed 
         if (h || v) return c2;
         if (thinH || thinV) return light;
         return base;
+      });
+      break;
+    }
+    case 'bandage': {
+      // overlapping wraps slanting round the limb, a dark seam under each edge, old stains (tiles: 64/4 = 16 = 2 wraps)
+      const stain = fbm(seed, 3);
+      each((x, y) => {
+        const v = y + Math.floor(x / 4);
+        const t = ((v % 8) + 8) % 8;
+        const band = Math.floor(v / 8) % 2;
+        let c = band ? mix(base, c2, 0.22) : base;
+        if (t === 0) c = mix(base, black, 0.45);
+        else if (t === 1) c = mix(base, [255, 255, 255], 0.18);
+        const st = stain(x, y);
+        return st > 0.62 ? mix(c, c2, Math.min(0.6, (st - 0.62) * 3)) : c;
       });
       break;
     }

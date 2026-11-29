@@ -128,7 +128,7 @@ export function fitSkeleton(mk: Markers, model: Model): Fitted {
     kneeY, ankleY, thighR: 0.045 * H, midThighR: 0.04 * H, kneeR: 0.03 * H, calfR: 0.033 * H, ankleR: 0.02 * H,
     footLen, footHW: footLen * 0.2, armDir, upperArmLen, foreArmLen, handLen, handHW: handLen * 0.3, handHT: handLen * 0.12,
     deltR: limb * 1.2, upperArmR: limb, elbowR: limb * 0.85, foreArmR: limb, wristR: limb * 0.7,
-    n: 2.5, eyeLine: 0.47, faceScale: 1, jaw: 1, headShape: { chin: 0, cheeks: 0, brow: 0, skullTop: 0, skullBack: 0, taper: 0 }, ears: 'round', earScale: 1, noseScale: 1, tusks: false, hunch: 0,
+    n: 2.5, eyeLine: 0.47, faceScale: 1, jaw: 1, headShape: { chin: 0, cheeks: 0, brow: 0, skullTop: 0, skullBack: 0, taper: 0 }, ears: 'round', earScale: 1, noseScale: 1, tusks: false, hunch: 0, skull: false,
     eyeSize: 1, eyeSpacing: 1, mouthWidth: 1, armL: 1, armR: 1, mutant: false,
   };
 

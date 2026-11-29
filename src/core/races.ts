@@ -7,7 +7,7 @@
  */
 
 export type EarShape = 'round' | 'pointed' | 'elf' | 'wide' | 'bat';
-export type RaceId = 'human' | 'orc' | 'elf' | 'dwarf' | 'hobbit' | 'goblin' | 'gremlin' | 'mutant' | 'golem' | 'sprout';
+export type RaceId = 'human' | 'orc' | 'elf' | 'dwarf' | 'hobbit' | 'goblin' | 'gremlin' | 'mutant' | 'golem' | 'sprout' | 'skeleton' | 'werewolf' | 'ghoul' | 'troll' | 'lizardfolk';
 
 export interface Race {
   label: string;
@@ -48,6 +48,14 @@ export interface Race {
   rocky?: boolean;
   /** flower golem: flowers, leaves and a glowing heartstone */
   sprout?: boolean;
+  /** no flesh: bones, a ribcage and a skull (clothes keep the living shape) */
+  bones?: boolean;
+  /** monster features (see monsters.ts): snout length (× head depth), tail length (× body unit), claws, fur tufts */
+  muzzle?: number;
+  tail?: number;
+  tailRoot?: number;
+  claws?: boolean;
+  fur?: boolean;
 }
 
 export const RACES: Record<RaceId, Race> = {
@@ -113,6 +121,41 @@ export const RACES: Record<RaceId, Race> = {
     neckLen: 1.1, neckThick: 0.8, jaw: 1.05, nose: 0.6, ears: 'round', earScale: 0.5, muscle: -0.2, fat: -0.3, belly: 0, hunch: 0, face: 0.95,
     skins: ['#d8d2c0', '#c8c0aa', '#e0dccc', '#bfb8a2'],
     sprout: true,
+  },
+  skeleton: {
+    label: 'Skeleton', blurb: 'Rattling, grinning and surprisingly well dressed. Every animation still works; nothing to hold it together but spite.',
+    height: [1.6, 1.85], headsTall: 1.0, headW: 0.94, torso: 0.9, arm: 1, leg: 1, legFrac: 1, armFrac: 1, shoulders: 0.95, hand: 1, foot: 1,
+    neckLen: 1.05, neckThick: 1, jaw: 0.92, nose: 0, ears: 'round', earScale: 0, muscle: -0.4, fat: -0.5, belly: -0.5, hunch: 0.08, face: 1,
+    skins: ['#e8e0c8', '#ddd2b4', '#d2c6a4', '#e4dcc8', '#c9bc98'],
+    bones: true,
+  },
+  werewolf: {
+    label: 'Werewolf', blurb: 'Two metres of fur, claws and bad decisions. Hunched, long-armed, with a wolf\'s muzzle and a tail.',
+    height: [1.95, 2.25], headsTall: 1.05, headW: 1.05, torso: 1.2, arm: 1.25, leg: 1.15, legFrac: 0.96, armFrac: 1.12, shoulders: 1.35, hand: 1.35, foot: 1.2,
+    neckLen: 0.7, neckThick: 1.5, jaw: 1.1, nose: 0, ears: 'pointed', earScale: 1.7, muscle: 0.45, fat: -0.1, belly: -0.2, hunch: 0.42, face: 0.9,
+    skins: ['#5a4a3a', '#6b5a48', '#4a4038', '#7a6a58', '#3a3430', '#8a7a68'],
+    muzzle: 0.95, tail: 0.5, tailRoot: 0.07, claws: true, fur: true,
+  },
+  ghoul: {
+    label: 'Ghoul', blurb: 'Grey, gaunt and hungry, with long clawed hands and a crouch that never quite straightens.',
+    height: [1.6, 1.85], headsTall: 1.02, headW: 0.92, torso: 0.82, arm: 0.85, leg: 0.88, legFrac: 1, armFrac: 1.16, shoulders: 0.95, hand: 1.25, foot: 1.1,
+    neckLen: 1.1, neckThick: 0.8, jaw: 0.85, nose: 0.6, ears: 'pointed', earScale: 0.9, muscle: -0.2, fat: -0.6, belly: -0.5, hunch: 0.62, face: 1.05,
+    skins: ['#8a9a8a', '#9aa494', '#7a8a80', '#a4a89a', '#6e7c74'],
+    claws: true,
+  },
+  troll: {
+    label: 'Troll', blurb: 'Huge, slow, mossy and very sure of itself. Tusks, a nose like a potato and hands like shovels.',
+    height: [2.3, 2.7], headsTall: 1.15, headW: 1.1, torso: 1.4, arm: 1.5, leg: 1.4, legFrac: 0.88, armFrac: 1.18, shoulders: 1.35, hand: 1.6, foot: 1.45,
+    neckLen: 0.3, neckThick: 1.7, jaw: 1.35, nose: 2.2, ears: 'pointed', earScale: 1.2, tusks: true, muscle: 0.2, fat: 0.35, belly: 0.5, hunch: 0.35, face: 0.85,
+    skins: ['#6a7a5a', '#5a6a4a', '#7a8a6a', '#4a5a40', '#6a6a58'],
+    claws: true,
+  },
+  lizardfolk: {
+    label: 'Lizardfolk', blurb: 'Scaled, long-snouted and cold-blooded, with a heavy tail for balance and claws for everything else.',
+    height: [1.75, 2.0], headsTall: 1.1, headW: 0.9, torso: 1.0, arm: 1.0, leg: 1.05, legFrac: 0.98, armFrac: 1.04, shoulders: 1.05, hand: 1.15, foot: 1.25,
+    neckLen: 1.25, neckThick: 1.1, jaw: 0.9, nose: 0, ears: 'round', earScale: 0, muscle: 0.2, fat: -0.3, belly: -0.3, hunch: 0.2, face: 0.95,
+    skins: ['#4a7a4a', '#3a6a5a', '#5a8a3a', '#2a5a4a', '#6a8a4a', '#7a6a3a'],
+    muzzle: 1.15, tail: 0.95, tailRoot: 0.1, claws: true,
   },
 };
 

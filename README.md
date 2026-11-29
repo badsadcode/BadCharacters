@@ -16,12 +16,12 @@ runtime fat/muscle morphs, and a seed-reproducible recipe.
 | | |
 |---|---|
 | Styles | Blocky, **Boxy** (bevelled rectangles, Noor's design), Chibi, Stylized, Faceted (flat-shaded, like the race sheets), Realistic, Heroic, Stocky, plus slimmer newer styles: **Voxel** and **Voxel Slim** (plain rectangular blocks, ~850 triangles), **Brick**, **Brick Slim** and **Capsule** (no taper: straight pillar limbs and torso), and two styles with a different *construction*: **Segments** and **Puppet** (a separate rigid block per bone, recessed hinges at every joint), **Mannequin** (wooden ball joints) and **Action Figure** (glossy, peg joints) |
-| Races | Human, Orc, Elf, Dwarf, Hobbit, Goblin, Gremlin, Mutant, Stone golem, Flower golem: work with every style |
+| Races | Human, Orc, Elf, Dwarf, Hobbit, Goblin, Gremlin, Mutant, Stone golem, Flower golem, Skeleton, Werewolf, Ghoul, Troll, Lizardfolk: work with every style. Skeletons keep their clothes' living shape (classic undead pirate); werewolves and lizardfolk get snouts and tails, monsters get claws |
 | Body sliders | height, masculine↔feminine build, muscle, fat, head size, leg length, roundness, skin, plus 38 body shape sliders in five groups: torso (shoulders, chest depth, bust/pecs, waist, belly, hips, glutes, posture), arms (length, upper arm ↔ forearm, thickness, biceps, forearms, hands), legs (thickness, thighs, calves, thigh ↔ shin, foot size and width, bony ↔ chunky joints), head (neck, width, depth, length, jaw, chin, cheekbones, brow ridge, skull top, back of skull, pear ↔ egg, plus 11 head-shape presets: round, square, long, egg, heart, pear, flat-top, brute, narrow, long skull) and face (ears, nose, eyes, mouth); hats stretch to fit every head shape |
 | Face | pixel-art texture: 8 eye styles (incl. zombie, third eye), 7 mouths, optional brows/blush/scars, modelled nose, race ears, tusks |
-| Outfits | 14 slots, 94 garments: civilian, fantasy, WWI/WWII/Vietnam/modern/future military, survival and wasteland gear; any garment can be torn |
+| Outfits | 14 slots, 124 garments: civilian, fantasy, pirate (tricorn, bicorne, eye patch, waistcoat, cutlass, a parrot), WWI/WWII/Vietnam/modern/future military, survival and wasteland gear, mummy wraps; any garment can be torn |
 | Patterns | woodland, desert, tiger stripe, ERDL, flecktarn, digital, urban, splinter, snow, plaid, stripes, grime, bloodstained, patched |
-| Themes | 24, from Base body and Explorer to WWI soldier, Modern soldier, Survivor, Wasteland raider, Zombie, Mutant, Hard-hat diver, Scuba diver, Deep-sea hard suit and Adventuring party |
+| Themes | 25, from Base body, Pirate and Mummy to WWI soldier, Modern soldier, Survivor, Wasteland raider, Zombie, Mutant, Hard-hat diver, Scuba diver, Deep-sea hard suit and Adventuring party |
 | Opt-in extras | voxel hair, beards (the base brief is bald and clean-shaven) |
 | Props | staff, bow, crossbow, rifle: **previewed in the viewer, not exported unless you tick "Props"** (bring your own weapons; the animations never need them) |
 | Presets | Alden Wayfarer (Thornwake), Mannequin, Sir Clanksalot, Pip the Apprentice |
@@ -52,7 +52,7 @@ Pick a **faction** and every member wears only that faction's kit, in its colour
 spread of bodies. **🎲 New member** rolls another one, **👥 Squad** lines up six; style, race and every
 slider stay yours. Factions: Viet Cong guerrillas, North Vietnamese Army, US Marines (Vietnam era),
 US Marines (modern), US Army (WWII), Resistance fighters (WWII), British infantry (WWI), wasteland
-raiders, orbital infantry, an order of knights and a zombie horde. Generic period kit, no insignia.
+raiders, orbital infantry, an order of knights, a pirate crew (pick Skeleton for a cursed one) and a zombie horde. Generic period kit, no insignia.
 
 **Make your own:** ✏️ **Edit** (a built-in opens as your copy) or ➕ **New** opens the faction editor:
 tick the clothing each slot may use, pick colours, camo, skins and hair, set heights and the share of

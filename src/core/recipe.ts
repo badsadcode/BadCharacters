@@ -185,7 +185,7 @@ export type SlotId = 'hair' | 'beard' | 'head' | 'mask' | 'top' | 'bottom' | 'le
 export const SLOTS: SlotId[] = ['hair', 'beard', 'head', 'mask', 'top', 'bottom', 'legs', 'feet', 'hands', 'armor', 'belt', 'back', 'neck', 'prop'];
 
 /** face gear that covers the nose (the modelled nose is skipped under it) */
-export const COVERS_NOSE = new Set(['gasmask', 'respirator', 'shemagh', 'bandanamask']);
+export const COVERS_NOSE = new Set(['gasmask', 'respirator', 'shemagh', 'bandanamask', 'wraps']);
 
 export type MaterialKind = 'cloth' | 'leather' | 'metal' | 'plastic' | 'rubber';
 
@@ -235,6 +235,8 @@ export const GARMENTS: Record<SlotId, Record<string, { label: string; kind: Mate
     hood: { label: 'Hood', kind: 'cloth' },
     divehelm: { label: 'Brass diving helmet', kind: 'metal' },
     divedome: { label: 'Sci-fi dive dome', kind: 'plastic' },
+    tricorn: { label: 'Tricorn hat', kind: 'cloth' },
+    bicorne: { label: 'Bicorne (captain)', kind: 'cloth' },
   },
   // (called 'mask', not 'face': 'face' is the face-texture material)
   mask: {
@@ -245,6 +247,8 @@ export const GARMENTS: Record<SlotId, Record<string, { label: string; kind: Mate
     shemagh: { label: 'Shemagh', kind: 'cloth' },
     bandanamask: { label: 'Bandana mask', kind: 'cloth' },
     divemask: { label: 'Dive mask + snorkel', kind: 'rubber' },
+    eyepatch: { label: 'Eye patch', kind: 'leather' },
+    wraps: { label: 'Mummy wraps (head)', kind: 'cloth' },
   },
   top: {
     none: { label: 'None', kind: 'cloth' },
@@ -316,6 +320,7 @@ export const GARMENTS: Record<SlotId, Record<string, { label: string; kind: Mate
     corselet: { label: 'Diving corselet (brass)', kind: 'metal' },
     bcd: { label: 'Scuba BCD vest', kind: 'rubber' },
     hardsuit: { label: 'Deep-sea hard suit', kind: 'plastic' },
+    waistcoat: { label: 'Waistcoat', kind: 'cloth' },
   },
   belt: {
     none: { label: 'None', kind: 'leather' },
@@ -338,6 +343,7 @@ export const GARMENTS: Record<SlotId, Record<string, { label: string; kind: Mate
     rebreather: { label: 'Rebreather pack', kind: 'plastic' },
     airhose: { label: 'Diver air hose', kind: 'rubber' },
     cape: { label: 'Cape', kind: 'cloth' },
+    parrot: { label: 'Parrot (on the shoulder)', kind: 'cloth' },
   },
   neck: {
     none: { label: 'None', kind: 'cloth' },
@@ -350,6 +356,7 @@ export const GARMENTS: Record<SlotId, Record<string, { label: string; kind: Mate
     bow: { label: 'Bow', kind: 'leather' },
     crossbow: { label: 'Crossbow', kind: 'leather' },
     rifle: { label: 'Rifle (preview)', kind: 'metal' },
+    cutlass: { label: 'Cutlass', kind: 'metal' },
   },
 };
 
@@ -703,14 +710,45 @@ export const THEMES: Record<string, Theme> = {
     label: 'Pirate',
     genre: 'Swashbuckling adventure',
     slots: {
-      head: { bandana: 3, none: 1 },
+      head: { bandana: 3, tricorn: 2, none: 1 },
+      mask: { none: 5, eyepatch: 1 },
       top: { longsleeve: 2, tunic: 1, coat: 2 },
       bottom: { pants: 2, shorts: 1 },
       feet: { tallboots: 2, boots: 1, none: 1 },
+      armor: { none: 3, waistcoat: 2 },
       belt: { sash: 2, belt: 1 },
+      back: { none: 5, parrot: 1 },
+      prop: { none: 1, cutlass: 2 },
     },
     palette: ['#f0e6d2', '#8b1e1e', '#1e2a4a', '#3a2a1a', '#6b4a2a', '#2a4a3a'],
     accents: ['#c9a227', '#2a1a10', '#8b1e1e'],
+    patterns: { top: { solid: 3, stripes: 2 }, head: { solid: 3, stripes: 1 } },
+    slotPalette: { back: ['#c8231e', '#2a8a3a', '#2a5ac8'], mask: ['#141210'] },
+  },
+  mummy: {
+    label: 'Mummy',
+    genre: 'Horror / tomb raiding',
+    slots: {
+      hair: { none: 1 },
+      beard: { none: 1 },
+      head: { none: 1 },
+      mask: { wraps: 1 },
+      top: { suit: 1 },
+      bottom: { suit: 1 },
+      legs: { none: 1 },
+      feet: { none: 1 },
+      hands: { none: 1 },
+      armor: { none: 1 },
+      belt: { none: 3, sash: 1 },
+      back: { none: 1 },
+      neck: { none: 2, scarf: 1 },
+      prop: { none: 1 },
+    },
+    palette: ['#d8ceb0', '#cfc2a0', '#e0d6bc', '#c4b48e'],
+    accents: ['#7a6a4a', '#6a5a3a', '#8a7650'],
+    slotPalette: { belt: ['#8a6a2a', '#3a5a7a'], neck: ['#8a6a2a'] },
+    patterns: { top: { bandage: 1 }, bottom: { bandage: 1 }, mask: { bandage: 1 }, neck: { bandage: 1 }, belt: { solid: 1 } },
+    skins: ['#6a5a44', '#5a4a38', '#7a6a50'],
   },
   zombie: {
     label: 'Zombie',

@@ -4,6 +4,7 @@
  */
 import { buildClips, Clip } from './anim';
 import { buildBody } from './body';
+import { skeletonize } from './bones';
 import { buildClothing } from './clothing';
 import { paintFace, Texture } from './face';
 import { paintPattern } from './patterns';
@@ -115,6 +116,11 @@ function materialsFor(rc: CharacterRecipe): Record<string, MaterialDef> {
   m.beard = { name: 'Beard', color: rc.outfit.beard.color, metallic: 0, roughness: 0.9 };
   m.prop = { name: `Prop_${rc.outfit.prop.id}`, color: rc.outfit.prop.color, metallic: 0, roughness: 0.7 };
   m['prop.2'] = { name: `Prop_${rc.outfit.prop.id}_wrap`, color: rc.outfit.prop.color2, metallic: 0, roughness: 0.8 };
+  m.fur = { name: 'Fur', color: shade(rc.body.skin, 0.72), metallic: 0, roughness: 0.95 };
+  m.eyeglow = { name: 'EyeGlow', color: '#3a2a08', metallic: 0, roughness: 0.4, emissive: '#ffb83a' };
+  m.snout = { name: 'Snout', color: '#1a1412', metallic: 0, roughness: 0.35 };
+  m['prop.metal'] = { name: 'Steel', color: '#c8ccd2', ...KIND.metal };
+  m['prop.dark'] = { name: 'Dark', color: '#141210', metallic: 0, roughness: 0.4 };
   return m;
 }
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -134,7 +140,8 @@ function mutantGrowth(skin: string) {
 export function buildRawParts(rc: CharacterRecipe, sk: Skeleton): Part[] {
   const body = buildBody(rc, sk);
   const cloth = buildClothing(rc, sk, body);
-  return [...Object.values(body), ...cloth];
+  // skeletons: the clothes were cut from the living body above; now strip the flesh
+  return [...Object.values(sk.dims.skull ? skeletonize(body, sk) : body), ...cloth];
 }
 
 /** geometric tolerance for ring simplification, per detail level (metres per body unit) */

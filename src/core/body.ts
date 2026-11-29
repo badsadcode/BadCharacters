@@ -10,6 +10,7 @@ import { add, clamp, cross, dot, lerp, norm, scale, sub, V3 } from './math';
 import type { Skeleton } from './skeleton';
 import { COVERS_NOSE, STYLES, type CharacterRecipe } from './recipe';
 import { RACES } from './races';
+import { monsterParts } from './monsters';
 
 export type PartMap = Record<string, Part>;
 
@@ -133,7 +134,7 @@ export function buildBody(rc: CharacterRecipe, sk: Skeleton): PartMap {
       ],
     };
   }
-  if (rc.face.ears) {
+  if (rc.face.ears && d.earScale > 0.05) {
     for (const s of [1, -1]) {
       const key = s > 0 ? 'ear.L' : 'ear.R';
       const ey = d.chinY + d.headH * (d.eyeLine - 0.06);
@@ -566,5 +567,7 @@ export function buildBody(rc: CharacterRecipe, sk: Skeleton): PartMap {
   for (const [id, p] of Object.entries(parts)) bodySpec(id, p);
   // small parts get fewer sides around
   for (const id of Object.keys(parts)) if (/^(nose|ear|tusk|thumb|hand|foot)/.test(id)) parts[id].lod = 'small';
+  // snouts, tails, claws and fur for monster races
+  if (race) monsterParts(parts, sk, race, rc.seed);
   return parts;
 }

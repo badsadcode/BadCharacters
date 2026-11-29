@@ -311,6 +311,21 @@ export const FACTIONS: Record<string, Faction> = {
       { id: 'crossbowman', label: 'Crossbowman', weight: 2, weapons: ['crossbow'], slots: { head: { helmet: 1, hood: 1 }, armor: { chestplate: 1 } } },
     ],
   },
+  pirates: {
+    label: 'Pirate crew',
+    blurb: 'Tricorns, bandanas, sashes and striped shirts; cutlasses, flintlocks and the odd parrot. Pick Skeleton as the race for a cursed crew.',
+    base: 'pirate',
+    women: 0.25,
+    height: [1.6, 1.85],
+    weaponStyles: ['steampunk'],
+    roles: [
+      { id: 'deckhand', label: 'Deckhand', weight: 5, weapons: [], slots: { prop: { cutlass: 3, none: 1 } } },
+      { id: 'gunner', label: 'Gunner', weight: 2, weapons: ['pistol'], slots: { armor: { waistcoat: 1, none: 1 } } },
+      { id: 'musketeer', label: 'Musketeer', weight: 1, weapons: ['rifle'] },
+      { id: 'quartermaster', label: 'Quartermaster', weight: 1, weapons: ['pistol'], slots: { head: { tricorn: 1 }, top: { coat: 1 }, armor: { waistcoat: 1 } } },
+      { id: 'captain', label: 'Captain', weight: 1, weapons: ['pistol'], slots: { head: { bicorne: 2, tricorn: 1 }, top: { coat: 1 }, armor: { waistcoat: 1 }, back: { parrot: 1, none: 1 }, feet: { tallboots: 1 } } },
+    ],
+  },
   horde: {
     label: 'Zombie horde',
     blurb: 'Torn clothes from every walk of (former) life.',

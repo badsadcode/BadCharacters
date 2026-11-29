@@ -96,6 +96,8 @@ export interface Dims {
   armL: number;
   armR: number;
   mutant: boolean;
+  /** a skeleton: the head is a skull */
+  skull: boolean;
 }
 
 export interface Skeleton {
@@ -224,6 +226,7 @@ export function computeDims(rc: CharacterRecipe): Dims {
     mouthWidth: k('mouthWidth', 0.4),
     ...mutantArms(rc, !!race.mutant),
     mutant: !!race.mutant,
+    skull: !!race.bones,
   };
 }
 
