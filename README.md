@@ -54,6 +54,12 @@ slider stay yours. Factions: Viet Cong guerrillas, North Vietnamese Army, US Mar
 US Marines (modern), US Army (WWII), Resistance fighters (WWII), British infantry (WWI), wasteland
 raiders, orbital infantry, an order of knights and a zombie horde. Generic period kit, no insignia.
 
+**Make your own:** ✏️ **Edit** (a built-in opens as your copy) or ➕ **New** opens the faction editor:
+tick the clothing each slot may use, pick colours, camo, skins and hair, set heights and the share of
+women, and add roles with their weapons. The squad in the viewport re-rolls as you go. Factions are
+plain data: ⬇ **Save file** / ⬆ **Load file** move them around as `.badfaction.json` files (format in
+[docs/FACTIONS.md](docs/FACTIONS.md), an example in [`factions/`](factions/)).
+
 ## Exporting a selection of animations
 
 One `.glb` holds every clip you tick under **Export settings → Animations** (all by default). In

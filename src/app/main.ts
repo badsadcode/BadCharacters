@@ -17,7 +17,8 @@ import { RaceId, RACES, SHAPE_SLIDERS } from '../core/races';
 import { PATTERNS, PatternId } from '../core/patterns';
 import { createRigMode } from './rigmode';
 import { CLIP_CATEGORIES, clipCategory } from '../core/categories';
-import { FACTIONS, factionMember, factionSquad } from '../core/factions';
+import { FACTIONS, factionFile, factionMember, factionSquad, isCustomFaction, parseFactionFile } from '../core/factions';
+import { loadSavedFactions, openFactionEditor, saveFaction } from './factionEditor';
 import { buildWeapon, WEAPON_ARCHETYPES, WEAPON_STYLES, WeaponArchetype } from '../weapons/badgun';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -342,10 +343,15 @@ async function showCreatures(recipes: CreatureRecipe[], clip = 'Swim', gap = 1, 
 }
 
 /** debug / screenshot helper: put a row of recipes on stage */
-async function showRow(recipes: CharacterRecipe[], clip = 'Idle', spacing = 1.0, angle = 0) {
+async function showRow(recipes: CharacterRecipe[], clip = 'Idle', spacing = 1.0, angle = 0, onlyClips?: string[]) {
   const ticket = ++building;
   const list: Actor[] = [];
-  for (const rc of recipes) list.push(await makeActor(generateCharacter(preview(rc))));
+  // onlyClips: bake just these (a quick preview), not every clip in the library
+  const prep = (rc: CharacterRecipe) => (onlyClips ? ((p) => ({ ...p, mesh: { ...p.mesh, clips: onlyClips, upperLayers: false, morphs: false } }))(preview(rc)) : preview(rc));
+  for (const rc of recipes) {
+    list.push(await makeActor(generateCharacter(prep(rc))));
+    if (ticket !== building) return;
+  }
   if (ticket !== building) return;
   lineup = true;
   clearStage();
@@ -758,7 +764,14 @@ function buildUI() {
   // ── factions
   const fSel = $<HTMLSelectElement>('f-faction');
   const fRole = $<HTMLSelectElement>('f-role');
-  fSel.innerHTML = `<option value="">None (free design)</option>${Object.entries(FACTIONS).map(([id, f]) => `<option value="${id}">${f.label}</option>`).join('')}`;
+  loadSavedFactions();
+  const fillFactions = () => {
+    const opt = ([id, f]: [string, (typeof FACTIONS)[string]]) => `<option value="${id}">${f.label.replace(/</g, '&lt;')}</option>`;
+    const all = Object.entries(FACTIONS);
+    const mine = all.filter(([id]) => isCustomFaction(id));
+    fSel.innerHTML = `<option value="">None (free design)</option><optgroup label="Built-in">${all.filter(([id]) => !isCustomFaction(id)).map(opt).join('')}</optgroup>${mine.length ? `<optgroup label="Yours">${mine.map(opt).join('')}</optgroup>` : ''}`;
+  };
+  fillFactions();
   const syncFaction = () => {
     const id = recipe.faction?.id ?? '';
     fSel.value = id;
@@ -801,6 +814,56 @@ function buildUI() {
     showRow(squad, armed ? 'RifleReady' : 'Idle', 1.0, 0);
   });
   syncers.push(syncFaction);
+  const editorHooks = {
+    preview: async (list: CharacterRecipe[]) => {
+      const armed = list.some((m) => m.weapon);
+      // a quick preview: only the clips on show get baked
+      await showRow(list, armed ? 'RifleReady' : 'Idle', 1.0, 0, ['Idle', 'RifleReady', 'PistolReady']);
+      // frame the whole squad in the part of the viewport the editor doesn't cover
+      const cover = document.querySelector('dialog.feditor')?.getBoundingClientRect();
+      const view = renderer.domElement.getBoundingClientRect();
+      const hidden = cover ? Math.max(0, view.right - cover.left) : 0;
+      const visible = Math.max(200, view.width - hidden);
+      const D = Math.max(6, (list.length * 1.0 + 0.6) / 2 / Math.tan(((camera.fov / 2) * Math.PI) / 180) / (visible / view.height));
+      const halfW = D * Math.tan(((camera.fov / 2) * Math.PI) / 180) * camera.aspect;
+      const dx = (hidden / view.width) * halfW;
+      controls.target.set(dx, 0.85, 0);
+      camera.position.set(dx, 1.25, D);
+      controls.update();
+    },
+    style: () => recipe.style,
+    saved: (id: string) => {
+      fillFactions();
+      fSel.value = id;
+      fSel.dispatchEvent(new Event('change'));
+    },
+    deleted: () => {
+      fillFactions();
+      fSel.value = '';
+      fSel.dispatchEvent(new Event('change'));
+    },
+    toast,
+  };
+  $('f-edit').addEventListener('click', () => openFactionEditor(fSel.value || undefined, editorHooks));
+  $('f-new').addEventListener('click', () => openFactionEditor(undefined, editorHooks));
+  $('f-export').addEventListener('click', () => {
+    if (!fSel.value) return toast('Pick a faction first');
+    download(new Blob([JSON.stringify(factionFile(fSel.value), null, 2)], { type: 'application/json' }), `${slug(FACTIONS[fSel.value].label)}.badfaction.json`);
+  });
+  $('f-import').addEventListener('click', () => $<HTMLInputElement>('f-file').click());
+  $<HTMLInputElement>('f-file').addEventListener('change', async (e) => {
+    const file = (e.target as HTMLInputElement).files?.[0];
+    (e.target as HTMLInputElement).value = '';
+    if (!file) return;
+    const r = parseFactionFile(await file.text(), { weaponStyles: WEAPON_STYLES });
+    if (!r.faction) return toast(`Couldn't load it: ${r.errors.join('; ')}`);
+    // never overwrite a built-in or one of yours silently: a clash gets a new id
+    let id = r.id!;
+    for (let i = 2; FACTIONS[id]; i++) id = `${r.id}_${i}`;
+    saveFaction(id, r.faction);
+    editorHooks.saved(id);
+    toast(`Loaded ${r.faction.label}${r.warnings.length ? ` (${r.warnings.length} unknown bit${r.warnings.length > 1 ? 's' : ''} skipped)` : ''} ✨`);
+  });
 
   // ── weapon (BadGun)
   const wArch = $<HTMLSelectElement>('w-arch');

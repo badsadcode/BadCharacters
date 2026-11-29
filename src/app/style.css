@@ -111,6 +111,7 @@ code { font: 12px 'JetBrains Mono', monospace; color: var(--accent2); }
 .drop span { color: var(--dim); font-size: 12px; }
 .btnrow { display: flex; gap: 8px; margin: 8px 0; }
 .btnrow .btn { flex: 1; }
+.btnrow.grid2 { display: grid; grid-template-columns: 1fr 1fr; }
 .viewport.dropping::after { content: 'Drop your .glb 🦴'; position: absolute; inset: 12px; border: 3px dashed var(--accent); border-radius: 14px; display: grid; place-items: center; font: 800 22px Nunito, sans-serif; color: var(--text); background: rgba(20, 16, 32, 0.6); pointer-events: none; }
 
 .tag { font: 700 10px 'JetBrains Mono', monospace; letter-spacing: 0.04em; color: var(--dim); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; margin-left: 6px; vertical-align: middle; text-transform: none; }
@@ -129,3 +130,37 @@ code { font: 12px 'JetBrains Mono', monospace; color: var(--accent2); }
 .anim .layerbar .lb-legs button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 
 .subhead { margin: 10px 0 2px; font: 700 11px Nunito, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); border-bottom: 1px solid var(--line); padding-bottom: 2px; }
+
+/* ── faction editor: a side sheet, so the squad preview stays visible */
+dialog.feditor { position: fixed; inset: 0 0 0 auto; margin: 0; height: 100vh; max-height: 100vh; width: min(620px, 100vw); padding: 0; border: none; border-left: 1px solid var(--line); background: var(--panel); color: var(--text); display: flex; flex-direction: column; }
+dialog.feditor::backdrop { background: transparent; }
+.feditor .fhead { padding: 12px 16px 6px; border-bottom: 1px solid var(--line); }
+.feditor .fhead h2 { margin: 0 0 2px; font: 400 18px Bungee, sans-serif; color: var(--accent2); }
+.feditor .fbody { flex: 1; overflow: auto; padding: 8px 16px 16px; }
+.feditor details { border-bottom: 1px solid var(--line); padding: 6px 0; }
+.feditor summary { cursor: pointer; font: 700 14px Nunito, sans-serif; padding: 4px 0; }
+.feditor .fhint, .feditor .fnote { color: var(--dim); font-size: 12px; margin: 2px 0 6px; }
+.feditor .fnote.err { color: #ff8a8a; }
+.feditor .fgrid { display: grid; grid-template-columns: 96px 1fr; gap: 6px 10px; align-items: center; font-size: 13px; }
+.feditor .fgrid input[type=text], .feditor .fgrid select { width: 100%; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; font: inherit; }
+.feditor .fgrid input[type=number] { width: 70px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 3px 5px; }
+.feditor .frange { display: flex; gap: 6px; align-items: center; }
+.feditor .frow { display: grid; grid-template-columns: 96px 1fr; gap: 8px; align-items: start; margin: 5px 0; }
+.feditor .flabel { font-size: 12px; color: var(--dim); padding-top: 4px; }
+.feditor .fchips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.feditor .fchip { background: var(--panel2); border: 1px solid var(--line); color: var(--dim); border-radius: 6px; padding: 2px 7px; font: 600 12px Nunito, sans-serif; cursor: pointer; }
+.feditor .fchip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.feditor .fchip small { margin-left: 3px; opacity: 0.85; }
+.feditor .fswatches { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.feditor .fsw { width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--line); cursor: pointer; position: relative; overflow: hidden; }
+.feditor .fsw input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.feditor .fsw.add { display: grid; place-items: center; color: var(--dim); background: var(--panel2); font-weight: 700; }
+.feditor .frole { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 0; border-top: 1px dashed var(--line); }
+.feditor .frole .rname { width: 150px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; font: inherit; }
+.feditor .frole .rw { font-size: 12px; color: var(--dim); }
+.feditor .frole .rw input { width: 52px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 2px 4px; }
+.feditor .fmini { background: var(--panel2); border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 2px 8px; cursor: pointer; font: 600 12px Nunito, sans-serif; }
+.feditor .fmini:disabled { opacity: 0.4; cursor: default; }
+.feditor .ffoot { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; align-items: center; padding: 10px 16px; border-top: 1px solid var(--line); background: var(--panel2); }
+.feditor .ffoot .fnote { margin-right: auto; }
+.feditor .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }

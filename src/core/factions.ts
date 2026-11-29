@@ -6,9 +6,10 @@
  *
  * Uniforms are generic, period-plausible kit: no insignia, flags or unit markings.
  */
-import { CharacterRecipe, Opt, randomOutfit, randomRecipe, SlotId, StyleId, Theme, THEMES } from './recipe';
+import { CharacterRecipe, GARMENTS, Opt, randomOutfit, randomRecipe, SlotId, SLOTS, StyleId, Theme, THEMES } from './recipe';
 import type { RaceId } from './races';
 import { Rng, subSeed } from './rng';
+import { PATTERNS } from './patterns';
 import type { WeaponArchetype } from '../weapons/badgun';
 
 export interface FactionRole {
@@ -370,4 +371,180 @@ export function factionSquad(seed: number, factionId: string, style: StyleId, n 
   const f = FACTIONS[factionId];
   const roles = [...f.roles].sort((a, b) => b.weight - a.weight);
   return Array.from({ length: n }, (_, i) => factionMember(seed + i * 101, factionId, style, race, i < roles.length && i > 0 ? roles[i].id : undefined));
+}
+
+// ───────────────────────────────────────────────────────── factions as data
+/**
+ * A faction is plain data, so it can live in a file: `.badfaction.json`. The studio's faction
+ * editor writes these; anyone can write one by hand. Built-in factions are the ones above;
+ * custom ones are registered at runtime (and kept by the studio in the browser).
+ */
+export const FACTION_FORMAT = 'badcharacters-faction';
+export interface FactionFile {
+  format: typeof FACTION_FORMAT;
+  version: 1;
+  id: string;
+  faction: Faction;
+}
+
+export const BUILTIN_FACTIONS: ReadonlySet<string> = new Set(Object.keys(FACTIONS));
+export const isCustomFaction = (id: string) => !!FACTIONS[id] && !BUILTIN_FACTIONS.has(id);
+
+/** add or replace a custom faction (built-ins can't be replaced: save under a new id) */
+export function registerFaction(id: string, f: Faction) {
+  if (BUILTIN_FACTIONS.has(id)) throw new Error(`"${id}" is a built-in faction`);
+  FACTIONS[id] = f;
+}
+export function unregisterFaction(id: string) {
+  if (isCustomFaction(id)) delete FACTIONS[id];
+}
+
+export const factionSlug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40) || 'faction';
+/** an id that isn't taken yet, based on a label */
+export function freeFactionId(label: string): string {
+  const base = factionSlug(label);
+  let id = base;
+  for (let i = 2; FACTIONS[id]; i++) id = `${base}_${i}`;
+  return id;
+}
+
+export function factionFile(id: string): FactionFile {
+  const f = FACTIONS[id];
+  if (!f) throw new Error(`no faction "${id}"`);
+  return { format: FACTION_FORMAT, version: 1, id, faction: JSON.parse(JSON.stringify(f)) };
+}
+
+const HEX = /^#[0-9a-f]{6}$/i;
+const ARCHETYPES = new Set<string>(['rifle', 'smg', 'shotgun', 'sniper', 'lmg', 'pistol', 'crossbow']);
+
+/**
+ * Check (and tidy) a faction from a file or the editor. Unknown garments, patterns, colours and
+ * weapons are dropped with a warning, so a file from a newer version still loads; a faction with
+ * no name, an unknown base look or no roles is an error.
+ */
+export function validateFaction(x: unknown, opts: { weaponStyles?: readonly string[]; patterns?: readonly string[]; garments?: Partial<Record<SlotId, Record<string, unknown>>> } = {}): { faction?: Faction; errors: string[]; warnings: string[] } {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const o = (x ?? {}) as Record<string, unknown>;
+  const str = (v: unknown, fb = '') => (typeof v === 'string' ? v : fb);
+  const num = (v: unknown, fb: number, lo = -Infinity, hi = Infinity) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fb);
+  const colours = (v: unknown, what: string): string[] | undefined => {
+    if (v === undefined) return undefined;
+    if (!Array.isArray(v)) return void warnings.push(`${what}: not a list`) as undefined;
+    const ok = v.filter((c) => typeof c === 'string' && HEX.test(c));
+    if (ok.length < v.length) warnings.push(`${what}: ${v.length - ok.length} colour(s) aren't #rrggbb, dropped`);
+    return ok.length ? ok : undefined;
+  };
+  const slotMap = (v: unknown, what: string): Partial<Record<SlotId, Opt>> | undefined => {
+    if (v === undefined) return undefined;
+    if (typeof v !== 'object' || v === null) return void warnings.push(`${what}: not an object`) as undefined;
+    const out: Partial<Record<SlotId, Opt>> = {};
+    for (const [slot, opt] of Object.entries(v)) {
+      if (!SLOTS.includes(slot as SlotId)) {
+        warnings.push(`${what}: unknown slot "${slot}"`);
+        continue;
+      }
+      const known = (opts.garments ?? GARMENTS)[slot as SlotId] ?? {};
+      const clean: Opt = {};
+      for (const [id, w] of Object.entries((opt ?? {}) as Record<string, unknown>)) {
+        if (!(id in known)) warnings.push(`${what}.${slot}: unknown garment "${id}"`);
+        else if (typeof w === 'number' && w > 0) clean[id] = w;
+      }
+      if (Object.keys(clean).length) out[slot as SlotId] = clean;
+      else warnings.push(`${what}.${slot}: nothing allowed, left to the base look`);
+    }
+    return Object.keys(out).length ? out : undefined;
+  };
+
+  const label = str(o.label).trim();
+  if (!label) errors.push('the faction needs a name (label)');
+  const base = str(o.base);
+  if (!THEMES[base]) errors.push(`unknown base look "${base}"`);
+  const rolesIn = Array.isArray(o.roles) ? o.roles : [];
+  const roles: FactionRole[] = [];
+  const seen = new Set<string>();
+  for (const r0 of rolesIn) {
+    const r = (r0 ?? {}) as Record<string, unknown>;
+    const rl = str(r.label).trim() || str(r.id).trim();
+    if (!rl) continue;
+    let id = factionSlug(str(r.id) || rl);
+    while (seen.has(id)) id += '_';
+    seen.add(id);
+    const weapons = Array.isArray(r.weapons) ? r.weapons.filter((w): w is WeaponArchetype => typeof w === 'string' && ARCHETYPES.has(w)) : [];
+    if (Array.isArray(r.weapons) && weapons.length < r.weapons.length) warnings.push(`role ${rl}: unknown weapon type(s) dropped`);
+    const slots = slotMap(r.slots, `role ${rl}`);
+    // (an empty weapons list is kept: it says "unarmed" explicitly)
+    roles.push({ id, label: rl, weight: num(r.weight, 1, 0.01, 100), ...(slots ? { slots } : {}), ...(Array.isArray(r.weapons) ? { weapons } : {}) });
+  }
+  if (!roles.length) errors.push('the faction needs at least one role');
+
+  const pats = opts.patterns ?? Object.keys(PATTERNS);
+  let patterns: Theme['patterns'];
+  if (o.patterns && typeof o.patterns === 'object') {
+    patterns = {};
+    for (const [slot, ws] of Object.entries(o.patterns as Record<string, unknown>)) {
+      if (!SLOTS.includes(slot as SlotId)) continue;
+      const clean: Record<string, number> = {};
+      for (const [pid, w] of Object.entries((ws ?? {}) as Record<string, unknown>)) {
+        if (pats && !pats.includes(pid)) warnings.push(`patterns.${slot}: unknown pattern "${pid}"`);
+        else if (typeof w === 'number' && w > 0) clean[pid] = w;
+      }
+      if (Object.keys(clean).length) (patterns as Record<string, unknown>)[slot] = clean;
+    }
+    // an empty map is meaningful: plain cloth only, none of the base look's camo
+  }
+  let slotPalette: Theme['slotPalette'];
+  if (o.slotPalette && typeof o.slotPalette === 'object') {
+    slotPalette = {};
+    for (const [slot, cs] of Object.entries(o.slotPalette as Record<string, unknown>)) {
+      const c = SLOTS.includes(slot as SlotId) ? colours(cs, `slotPalette.${slot}`) : undefined;
+      if (c) slotPalette[slot as SlotId] = c;
+    }
+    if (!Object.keys(slotPalette).length) slotPalette = undefined;
+  }
+  const ws = Array.isArray(o.weaponStyles) ? o.weaponStyles.filter((s): s is string => typeof s === 'string' && (!opts.weaponStyles || opts.weaponStyles.includes(s))) : [];
+  let height: [number, number] | undefined;
+  if (Array.isArray(o.height) && o.height.length === 2) {
+    const a = num(o.height[0], 1.6, 0.5, 3);
+    const b = num(o.height[1], 1.8, 0.5, 3);
+    height = [Math.min(a, b), Math.max(a, b)];
+  }
+  if (errors.length) return { errors, warnings };
+  const f: Faction = {
+    label,
+    blurb: str(o.blurb),
+    base,
+    women: num(o.women, 0.5, 0, 1),
+    weaponStyles: ws,
+    roles,
+  };
+  const slots = slotMap(o.slots, 'slots');
+  if (slots) f.slots = slots;
+  const pal = colours(o.palette, 'palette');
+  if (pal) f.palette = pal;
+  const acc = colours(o.accents, 'accents');
+  if (acc) f.accents = acc;
+  if (slotPalette) f.slotPalette = slotPalette;
+  if (patterns) f.patterns = patterns;
+  const sk = colours(o.skins, 'skins');
+  if (sk) f.skins = sk;
+  const hc = colours(o.hairColors, 'hairColors');
+  if (hc) f.hairColors = hc;
+  if (height) f.height = height;
+  return { faction: f, errors, warnings };
+}
+
+/** read a `.badfaction.json` (or a bare faction object) */
+export function parseFactionFile(text: string, opts: Parameters<typeof validateFaction>[1] = {}): { id?: string; faction?: Faction; errors: string[]; warnings: string[] } {
+  let j: Record<string, unknown>;
+  try {
+    j = JSON.parse(text);
+  } catch (e) {
+    return { errors: [`not valid JSON: ${(e as Error).message}`], warnings: [] };
+  }
+  const body = j.format === FACTION_FORMAT ? j.faction : j;
+  const v = validateFaction(body, opts);
+  const label = (v.faction?.label ?? '') as string;
+  const id = typeof j.id === 'string' && j.id ? factionSlug(j.id) : factionSlug(label);
+  return { ...v, id };
 }

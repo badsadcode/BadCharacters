@@ -1,0 +1,28 @@
+{
+  "format": "badcharacters-faction",
+  "version": 1,
+  "id": "bog_cultists",
+  "faction": {
+    "label": "Bog cultists",
+    "blurb": "Hoods, rags and bare feet. They worship something in the marsh.",
+    "base": "peasant",
+    "women": 0.5,
+    "height": [1.55, 1.8],
+    "slots": {
+      "head": { "hood": 3, "none": 1 },
+      "top": { "tunic": 2, "robe": 2 },
+      "feet": { "none": 1 },
+      "neck": { "scarf": 1, "none": 2 }
+    },
+    "palette": ["#3a4a2a", "#4a3a2a", "#2f3a24", "#5a4a32"],
+    "accents": ["#6a5a3a", "#3a2e22"],
+    "patterns": { "top": { "grime": 3, "patched": 1 }, "head": { "grime": 1, "solid": 1 } },
+    "skins": ["#e8b896", "#d29b74", "#b57b55"],
+    "hairColors": ["#2a1d14", "#5a4a3a", "#8a8070"],
+    "weaponStyles": [],
+    "roles": [
+      { "id": "cultist", "label": "Cultist", "weight": 5 },
+      { "id": "priest", "label": "Bog priest", "weight": 1, "slots": { "top": { "robe": 1 }, "prop": { "staff": 1 } } }
+    ]
+  }
+}
