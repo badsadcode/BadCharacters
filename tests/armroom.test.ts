@@ -6,9 +6,11 @@ import { worldPose } from '../src/core/anim';
 import { TWIST_CLIPS } from '../src/core/twist';
 
 /** the tool / fighting clips, and the gestures and everyday actions, that get arm room */
-const GROUPS: [string, RegExp, RegExp][] = [
-  ['tools and fighting', /^(Punch(Left|Right)|Kick|Sword|Staff|AxeChop|ShovelDig|Saw$|Hammer|Weld|Fish)/, /^(Punch(Left|Right)|Kick|SwordOverhead|SwordThrust|Hammer)/],
-  ['gestures and everyday', /^(SitDown|StandUp|SitIdle|SitEat|SitDrink|SitType|Eat|Drink|Talk|SitGround|Sleep|CrossArms|Listen|HandsInPockets|HandsInPocketsWalk|LeanWall|Point|Shrug|Clap|Yawn|ScratchHead|CheckWatch|KnockDoor|PhoneCall|PhoneText|Read)$/, /^(SitEat|SitDrink|Eat|Drink|Read|PhoneText)$/],
+/** [name, clips, the ones that should come out clear, at most this fraction of the old sinking left] */
+const GROUPS: [string, RegExp, RegExp, number][] = [
+  ['tools and fighting', /^(Punch(Left|Right)|Kick|Sword|Staff|AxeChop|ShovelDig|Saw$|Hammer|Weld|Fish)/, /^(Punch(Left|Right)|Kick|SwordOverhead|SwordThrust|Hammer)/, 0.45],
+  ['gestures and everyday', /^(SitDown|StandUp|SitIdle|SitEat|SitDrink|SitType|Eat|Drink|Talk|SitGround|Sleep|CrossArms|Listen|HandsInPockets|HandsInPocketsWalk|LeanWall|Point|Shrug|Clap|Yawn|ScratchHead|CheckWatch|KnockDoor|PhoneCall|PhoneText|Read)$/, /^(SitEat|SitDrink|Eat|Drink|Read|PhoneText)$/, 0.45],
+  ['boats and carrying', /^(SweepOar|SweepOarHold|PoleRaft|DropAnchor|RaiseAnchor|ClimbOutOfWater|CarryLantern|CarryLanternWalk|CarryBagIdle|CarryBagWalk|CarryDuffleIdle|CarryDuffleWalk|CarryBoxIdle|CarryBoxWalk|OpenDoor|CloseDoor)$/, /^(CarryDuffleIdle|CarryDuffleWalk|CarryBoxIdle|CarryBoxWalk|CarryLantern|CarryLanternWalk|SweepOarHold)$/, 0.6], // the oar, the pole and the deck hold the hands in place
 ];
 const ALL = new RegExp(GROUPS.map(([, g]) => g.source).join('|'));
 
@@ -19,7 +21,7 @@ const bodies: [string, CharacterRecipe][] = [
   ['boxy', randomRecipe(11, 'boxy', 'casual', 'human')],
 ];
 
-describe('arm room (tool, fighting and everyday clips keep the arms out of the body)', () => {
+describe('arm room (tool, fighting, everyday, boat and carrying clips keep the arms out of the body)', () => {
   for (const [label, rc] of bodies) {
     const on = generateCharacter(rc);
     const off = generateCharacter({ ...rc, mesh: { ...rc.mesh, armRoom: false } });
@@ -39,7 +41,7 @@ describe('arm room (tool, fighting and everyday clips keep the arms out of the b
     const idleOn = deepest(on.clips.find((c) => c.name === 'Idle')!);
     const idleOff = deepest(off.clips.find((c) => c.name === 'Idle')!);
     const excess = (c: (typeof on.clips)[number], idle: number) => Math.max(0, deepest(c) - idle);
-    for (const [gname, GROUP, CLEAR] of GROUPS) {
+    for (const [gname, GROUP, CLEAR, LEFT] of GROUPS) {
       const group = on.clips.filter((c) => GROUP.test(c.name));
       it(`${label}, ${gname}: the arms sink far less into the body`, () => {
         let before = 0;
@@ -48,7 +50,7 @@ describe('arm room (tool, fighting and everyday clips keep the arms out of the b
           before += excess(off.clips.find((x) => x.name === c.name)!, idleOff);
           after += excess(c, idleOn);
         }
-        expect(after, `${(before * 100).toFixed(0)} → ${(after * 100).toFixed(0)} cm`).toBeLessThan(before * 0.45);
+        expect(after, `${(before * 100).toFixed(0)} → ${(after * 100).toFixed(0)} cm`).toBeLessThan(before * LEFT);
       });
       it(`${label}, ${gname}: the ones that should come out clear do`, () => {
         for (const c of group.filter((c) => CLEAR.test(c.name))) expect(excess(c, idleOn), c.name).toBeLessThan(0.015 * sk.dims.H);

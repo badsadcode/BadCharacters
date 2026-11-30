@@ -18,7 +18,7 @@ import { riverClips } from './river';
 import { ledgeClips } from './ledge';
 import { corpseClips } from './corpses';
 import { survivalClips } from './survival';
-import { elbowRoom, sinkDir, type TorsoProfile } from './torso';
+import { elbowRoom, handRoom, type TorsoProfile } from './torso';
 
 const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 /** smoothed keyframes for numbers */
@@ -70,11 +70,13 @@ export function actionClips(sk: Skeleton, clips: Clip[], torso?: TorsoProfile): 
    * solve hands onto tools/targets given in the upper-chest frame of `pose`. With `aware` (and the
    * measured torso), the arms keep out of the body: see `roomFor` below.
    */
-  const grips = (pose: Pose, rot: Record<string, Quat>, list: Grip[], aware = false) => {
+  const grips = (pose: Pose, rot: Record<string, Quat>, list: Grip[], aware: boolean | 'elbows' = false) => {
     const wp: WP = worldPose(sk, { ...pose, rot });
     const ucP = wp.pos[sk.index.UpperChest];
     const ucR = wp.rot[sk.index.UpperChest];
-    const room = aware && torso ? roomFor(wp, list) : undefined;
+    // 'elbows': the hands hold something fixed in the world (an oar in its lock, a pole on the riverbed),
+    // so only the elbows get room; true: the hands may come out of the body too
+    const room = aware === true && torso ? roomFor(wp, list) : undefined;
     for (const [gi, g0] of list.entries()) {
       const g: Grip = room ? { ...g0, at: room.at[gi], world: true, axis: room.axis[gi], fingers: room.fingers[gi] } : g0;
       const R = g.world ? QI : ucR;
@@ -100,7 +102,7 @@ export function actionClips(sk: Skeleton, clips: Clip[], torso?: TorsoProfile): 
       }
       const wrist = sub(palm, qRotate(hand, palmOff(g.side)));
       solveArm(sk, { ...pose, rot }, g.side, wrist, hand, rot, g.elbow);
-      if (room) {
+      if (aware && torso) {
         elbowRoom(sk, torso!, { ...pose, rot }, g.side, wrist, hand, g.elbow ? [g.elbow[0] * g.side, g.elbow[1], g.elbow[2]] : [g.side * 0.45, -1, -0.25]);
       }
     }
@@ -118,9 +120,9 @@ export function actionClips(sk: Skeleton, clips: Clip[], torso?: TorsoProfile): 
     const gap = 0.012 * d.H;
     const push = list.map((g, i): V3 => {
       // the fist around the grip point
-      const best = sinkDir(torso!, wp, at[i], d.wristR * 1.3 + gap);
-      // a hand only comes out as far as it sinks beyond what standing still does
-      return scale(best.n, Math.max(0, best.d - torso!.floor));
+      // the fist and the forearm just behind it, beyond what standing still does
+      void gap;
+      return handRoom(sk, torso!, wp, at[i], wp.pos[sk.index[g.side > 0 ? 'LeftUpperArm' : 'RightUpperArm']]);
     });
     // one thing in both hands: a shaft, or the hands right next to each other (not just two
     // hands hanging at the sides: those each come out their own way)
@@ -615,7 +617,7 @@ export interface Kit {
   sk: Skeleton;
   clips: Clip[];
   /** `aware`: keep the arms out of the body (with arm room on; see grips in actionClips) */
-  grips: (pose: Pose, rot: Record<string, Quat>, list: Grip[], aware?: boolean) => void;
+  grips: (pose: Pose, rot: Record<string, Quat>, list: Grip[], aware?: boolean | 'elbows') => void;
   body: (t: number, o: { yaw?: number; lean?: number; tilt?: number; hips?: V3; legs?: [[number, number, number?], [number, number, number?]]; head?: [number, number] }) => { rot: Record<string, Quat>; pose: Pose };
   leg: (th: number, kn: number, foot?: number) => [Quat, Quat, Quat];
   drop: (th: number, kn: number) => number;

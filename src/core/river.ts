@@ -19,6 +19,10 @@ const key = (times: number[], vals: number[], t: number) => {
 const keyV = (times: number[], vals: V3[], t: number): V3 => [0, 1, 2].map((k) => key(times, vals.map((v) => v[k]), t)) as V3;
 const mix = (a: V3, b: V3, k: number): V3 => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
 
+/**
+ * With arm room: the oar, the pole and the deck under the hands are fixed in the world, so there
+ * only the elbows get room; the anchor and the lantern may also come out of the body.
+ */
 export function riverClips(kit: Kit): Clip[] {
   const { sk, clips, grips, body, leg, restHipY } = kit;
   const d = sk.dims;
@@ -91,7 +95,7 @@ export function riverClips(kit: Kit): Clip[] {
       rot.RightFoot = qMul(qz(9 * DEG), rot.RightFoot);
       pose.hips[1] -= d.hipY * (1 - Math.cos(9 * DEG));
       rot.Head = qMul(qy(deg * 0.5 * DEG), rot.Head ?? QI);
-      grips(pose, rot, oarGrips(deg));
+      grips(pose, rot, oarGrips(deg), 'elbows');
       return pose;
     },
   });
@@ -120,7 +124,9 @@ export function riverClips(kit: Kit): Clip[] {
     sample: (t) => {
       const push = key(poleTimes, [0.1, 0.4, 1, 0.3, 0.1], t);
       const { rot, pose } = body(t, {
-        yaw: -38 - 14 * push,
+        // with arm room the body turns a little further toward the pole, so the left arm reaching
+        // across to it clears the chest (the pole itself stays exactly where it was)
+        yaw: -38 - 14 * push - (kit.roomy ? 22 : 0),
         lean: 10 + 24 * push,
         tilt: -4 * push,
         hips: [-0.03 * u * push, 0, 0.02 * u * push],
@@ -133,7 +139,7 @@ export function riverClips(kit: Kit): Clip[] {
       grips(pose, rot, [
         { side: -1, at: top, axis, fingers: [0.8, 0, 0.4], world: true, slide: true, elbow: [1, -1, -0.3] },
         { side: 1, at: sub(top, scale(axis, 0.36 * u)), axis, fingers: [0.8, 0, -0.4], world: true, slide: true, elbow: [0.9, -0.7, 0.4] },
-      ]);
+      ], 'elbows');
       return pose;
     },
   });
@@ -166,7 +172,7 @@ export function riverClips(kit: Kit): Clip[] {
       const held = anchorHands(c);
       // after the release the hands follow through, then drop to the sides
       const free = key(dropTimes, [0, 0, 0, 0, 0.15, 0.75, 1], t);
-      grips(pose, rot, free > 0 ? blendGrips(held, hanging(pose), free) : held);
+      grips(pose, rot, free > 0 ? blendGrips(held, hanging(pose), free) : held, true);
       return pose;
     },
   });
@@ -191,7 +197,7 @@ export function riverClips(kit: Kit): Clip[] {
         const at = add(mix(ropeLow, ropeHigh, pull), [s * (0.05 * u + 0.06 * u * back), 0.03 * u * back, -0.02 * u * back]);
         return { side: s, at, axis: norm(sub(ropeLow, ropeHigh)), fingers: [-s * 0.6, 0.2, -0.6], world: true, elbow: [0.6, -1, -0.4] };
       };
-      grips(pose, rot, [hand(1), hand(-1)]);
+      grips(pose, rot, [hand(1), hand(-1)], true);
       return pose;
     },
   });
@@ -241,7 +247,7 @@ export function riverClips(kit: Kit): Clip[] {
       // palms flat on the deck, fingers forward; off the deck as the feet come under
       const onDeck = ([1, -1] as const).map((s) => ({ side: s, at: [s * 0.15 * H, deck + 0.01 * u, edge + 0.1 * u] as V3, world: true, axis: [-s * 0.6, 0.1, 0.8] as V3, fingers: [s * 0.1, -0.2, 1] as V3, elbow: [0.4, 0, -1] as V3 }));
       const off = key(climbTimes, [0, 0, 0, 0, 0.5, 1], t);
-      grips(pose, rot, off > 0 ? blendGrips(onDeck, hanging(pose), off) : onDeck);
+      grips(pose, rot, off > 0 ? blendGrips(onDeck, hanging(pose), off) : onDeck, 'elbows');
       return pose;
     },
   });
@@ -267,7 +273,7 @@ export function riverClips(kit: Kit): Clip[] {
       const rot: Record<string, Quat> = { ...p.rot };
       rot.Head = qMul(qx(4 * DEG), rot.Head ?? QI);
       const pose: Pose = { ...p, rot };
-      grips(pose, rot, [lanternGrip(pose, t)]);
+      grips(pose, rot, [lanternGrip(pose, t)], true);
       return pose;
     },
   });

@@ -265,3 +265,20 @@ export function idleFloor(sk: Skeleton, prof: TorsoProfile, idle: { duration: nu
   prof.floor = f;
   return f;
 }
+
+/**
+ * How far a hand placed at `palm` should come out of the body (world vector): as far as the fist,
+ * or the bit of forearm just behind it (toward the shoulder), sinks beyond what standing still does,
+ * and never more than a few centimetres.
+ */
+export function handRoom(sk: Skeleton, prof: TorsoProfile, wp: ReturnType<typeof worldPose>, palm: V3, shoulder: V3): V3 {
+  const d = sk.dims;
+  const gap = 0.012 * d.H;
+  let best = sinkDir(prof, wp, palm, d.wristR * 1.3 + gap);
+  // a point on the forearm 15% of the way back toward the shoulder moves 85% as far as the hand
+  const fore = add(palm, scale(sub(shoulder, palm), 0.15));
+  const f = sinkDir(prof, wp, fore, d.foreArmR * 0.85 + gap);
+  if (f.d / 0.85 > best.d) best = { d: f.d / 0.85, n: f.n };
+  const k = Math.min(0.06 * d.H, Math.max(0, best.d - prof.floor));
+  return scale(best.n, k);
+}

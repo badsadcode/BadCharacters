@@ -251,8 +251,9 @@ itself. Off = the clips as they were.
 **Arm room** (Animations panel → Fixes → Arm room, on by default; `--no-arm-room` in the CLI turns it
 off): the tool and fighting clips (punches, kicks, sword, staff, axe, shovel, saw, hammer, welding,
 fishing) and the gestures and everyday actions (eating, drinking, talking, pointing, shrugging,
-checking a watch, knocking, the phone, pockets, crossed arms, reading…) keep the arms out of the body
-as it really is. The torso is measured from the character's own mesh (clothes, armour, belly and the
+checking a watch, knocking, the phone, pockets, crossed arms, reading…), and boats and carrying
+(oar, pole, anchor, climbing out of the water, the lantern, bag, duffle, box, doors) keep the arms
+out of the body as it really is. The torso is measured from the character's own mesh (clothes, armour, belly and the
 Boxy style's corners included; `src/core/torso.ts`), sliced by height from the hips to the shoulders
 and blended smoothly between slices. Then:
 
@@ -263,6 +264,9 @@ and blended smoothly between slices. Then:
 - a few key poses are held a little further out (sword follow-through, staff and axe swings,
   fishing, talking), hands rising to the face keep their elbows out to the side, and one-handed
   gestures start from where the hand really hangs;
+- hands holding something fixed in the world (the oar in its lock, the pole on the riverbed, the
+  deck when climbing out) never move: there only the elbows get room, and poling turns the body a
+  little further toward the pole;
 - Body twist re-places the arms with the same rule.
 
 An arm hanging beside the chest touches it under the armpit: that is how bodies look, so arm room

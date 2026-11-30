@@ -12,7 +12,7 @@ import { frameMap, solveArm } from './hold';
 import { actionClips } from './actions';
 import { deathClips, reactionClips } from './deaths';
 import type { Skeleton } from './skeleton';
-import type { TorsoProfile } from './torso';
+import { elbowRoom, handRoom, type TorsoProfile } from './torso';
 
 const TAU = Math.PI * 2;
 const sin = Math.sin;
@@ -25,7 +25,7 @@ const keys = (k: [number, number][], t: number) => {
   return k[k.length - 1][1];
 };
 
-export function interactionClips(sk: Skeleton, clips: Clip[]): Clip[] {
+export function interactionClips(sk: Skeleton, clips: Clip[], torso?: TorsoProfile): Clip[] {
   const d = sk.dims;
   const W = (n: string) => sk.bones[sk.index[n]].world;
   const clip = (n: string) => clips.find((c) => c.name === n)!;
@@ -40,6 +40,17 @@ export function interactionClips(sk: Skeleton, clips: Clip[]): Clip[] {
   /** put a hand's PALM (not its wrist) at `p` */
   const palmToWrist = (p: V3, hand: Quat, s: number): V3 => sub(p, qRotate(hand, [restDir(s)[0] * d.handLen * 0.4, restDir(s)[1] * d.handLen * 0.4, 0]));
   const ik = (pose: Pose, rot: Record<string, Quat>, s: 1 | -1, palm: V3, hand: Quat, elbow?: V3) => solveArm(sk, { ...pose, rot }, s, palmToWrist(palm, hand, s), hand, rot, elbow);
+  /** with arm room (carrying, doors): the same, and the elbow keeps out of the body */
+  const ikRoom = (pose: Pose, rot: Record<string, Quat>, s: 1 | -1, palm0: V3, hand: Quat, elbow?: V3) => {
+    let palm = palm0;
+    if (torso) {
+      // the hand (and what it carries) comes out of the body if it would sink into it
+      const wp = worldPose(sk, { ...pose, rot });
+      palm = add(palm0, handRoom(sk, torso, wp, palm0, wp.pos[sk.index[s > 0 ? 'LeftUpperArm' : 'RightUpperArm']]));
+    }
+    ik(pose, rot, s, palm, hand, elbow);
+    if (torso) elbowRoom(sk, torso, { ...pose, rot }, s, palmToWrist(palm, hand, s), hand, elbow ? [elbow[0] * s, elbow[1], elbow[2]] : [s * 0.45, -1, -0.25]);
+  };
   const out: Clip[] = [];
 
   // ───────────────────────────────────────────────────────── crawling
@@ -179,7 +190,7 @@ export function interactionClips(sk: Skeleton, clips: Clip[]): Clip[] {
   const bag = (wp: ReturnType<typeof worldPose>, rot: Record<string, Quat>, pose: Pose) => {
     const sh = wp.pos[sk.index.RightUpperArm];
     const palm: V3 = [sh[0] - 0.035 * d.H, sh[1] - armReach * 0.96 - d.handLen * 0.4, sh[2] + 0.01 * d.H];
-    ik(pose, rot, -1, palm, handTo(-1, [0, -1, 0], [0, 0, 1]));
+    ikRoom(pose, rot, -1, palm, handTo(-1, [0, -1, 0], [0, 0, 1]));
   };
   const bagLean = { Spine: qz(-5 * DEG), Chest: qz(-3 * DEG), Head: qz(5 * DEG) };
   // a duffle over the right shoulder: hand on the strap in front of the shoulder
@@ -187,7 +198,7 @@ export function interactionClips(sk: Skeleton, clips: Clip[]): Clip[] {
     const ucW = wp.rot[sk.index.UpperChest];
     const sh = wp.pos[sk.index.RightUpperArm];
     const palm = add(sh, qRotate(ucW, [0.03 * d.H, -0.06 * d.H, d.chestHD * 0.9 + 0.02 * d.H]));
-    ik(pose, rot, -1, palm, qMul(ucW, handTo(-1, [0.25, 1, 0.1], [0, 0, 1])), [0, -1, 0.3]);
+    ikRoom(pose, rot, -1, palm, qMul(ucW, handTo(-1, [0.25, 1, 0.1], [0, 0, 1])), [0, -1, 0.3]);
   };
   const duffleLean = { Spine: qz(-3 * DEG), Chest: qz(-4 * DEG) };
   // a heavy box held in front, hands on its sides; lean back, slower steps
@@ -197,7 +208,7 @@ export function interactionClips(sk: Skeleton, clips: Clip[]): Clip[] {
     const centre = add(wp.pos[sk.index.UpperChest], qRotate(ucW, [0, -0.11 * d.H, d.chestHD + 0.21 * d.u]));
     for (const s of [1, -1] as const) {
       const palm = add(centre, qRotate(ucW, [s * boxW, -0.03 * d.u, 0]));
-      ik(pose, rot, s, palm, qMul(ucW, handTo(s, [0, -0.25, 1], [0, 1, 0])), [0.5, -1, -0.2]);
+      ikRoom(pose, rot, s, palm, qMul(ucW, handTo(s, [0, -0.25, 1], [0, 1, 0])), [0.5, -1, -0.2]);
     }
   };
   const boxLean = { Spine: qx(-7 * DEG), Chest: qx(-3 * DEG), Head: qx(5 * DEG) };
@@ -243,7 +254,7 @@ export function interactionClips(sk: Skeleton, clips: Clip[]): Clip[] {
       const palm: V3 = [lerp(rest[0], handle[0], reach), lerp(rest[1], handle[1], reach), lerp(rest[2], handle[2], reach)];
       // fingers over the lever, pressing it down; the hand turns with the door
       const hand = qChain(qy(-a), qz(-25 * press * DEG), handTo(-1, [0, -0.5, 1], [1, 0.3, 0]));
-      ik(pose, rot, -1, palm, hand, [0.4, -1, -0.2]);
+      ikRoom(pose, rot, -1, palm, hand, [0.4, -1, -0.2]);
     }
     return pose;
   };
@@ -260,7 +271,7 @@ export function interactionClips(sk: Skeleton, clips: Clip[]): Clip[] {
 export function withInteractions(sk: Skeleton, clips: Clip[], torso?: TorsoProfile): Clip[] {
   const rest = clips.filter((c) => c.name === 'RestPose');
   const others = clips.filter((c) => c.name !== 'RestPose');
-  const inter = interactionClips(sk, clips);
+  const inter = interactionClips(sk, clips, torso);
   // limbs never end up in the floor (the falls used to leave a hand or foot under it)
   const deaths = deathClips(sk).map((c) => ({ ...c, sample: (t: number) => liftOffFloor(sk, c.sample(t)) }));
   return [...others, ...inter, ...actionClips(sk, clips, torso), ...deaths, ...corpsesFromDeaths(deaths), ...reactionClips(sk, clips), ...rest];
