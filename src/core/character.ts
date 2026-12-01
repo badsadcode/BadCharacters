@@ -131,6 +131,8 @@ function materialsFor(rc: CharacterRecipe): Record<string, MaterialDef> {
   m.snout = { name: 'Snout', color: '#1a1412', metallic: 0, roughness: 0.35 };
   m['prop.metal'] = { name: 'Steel', color: '#c8ccd2', ...KIND.metal };
   m['prop.dark'] = { name: 'Dark', color: '#141210', metallic: 0, roughness: 0.4 };
+  // the first PlayStation's 15-bit colour: 5 bits per channel
+  if (STYLES[rc.style]?.palette15) for (const k of Object.keys(m)) m[k] = { ...m[k], color: to15bit(m[k].color), ...(m[k].emissive ? { emissive: to15bit(m[k].emissive!) } : {}) };
   return m;
 }
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -207,7 +209,7 @@ export function sidesFor(p: Part, K: number): number {
   if (p.sides) return p.sides;
   if (p.lod === 'box' || p.section === 'box') return 4;
   if (p.bevel) return 8;
-  if (p.lod === 'small') return K >= 20 ? 12 : K >= 12 ? 8 : 6;
+  if (p.lod === 'small') return K >= 20 ? 12 : K >= 12 ? 8 : K >= 8 ? 6 : 4;
   // near-boxy cross-sections: extra sides would only sit on flat faces
   const n = p.rings.reduce((s, r) => s + r.n, 0) / p.rings.length;
   if (n >= 7) return K >= 20 ? 12 : Math.min(K, 8);
@@ -286,7 +288,8 @@ export function generateCharacter(recipe: CharacterRecipe): Character {
   const rc: CharacterRecipe = recipe.weapon && recipe.outfit.prop ? { ...recipe, outfit: { ...recipe.outfit, prop: { ...recipe.outfit.prop, id: 'none' } } } : recipe;
   const sk = buildSkeleton(rc);
   addPropBones(rc, sk);
-  const K = DETAIL[rc.mesh.detail] ?? 12;
+  // a style with a polygon budget (PS1) caps the sides whatever the detail setting
+  const K = Math.min(DETAIL[rc.mesh.detail] ?? 12, STYLES[rc.style]?.sides ?? Infinity);
   const raw = buildRawParts(rc, sk);
   const { parts, masks } = buildParts(rc, sk, undefined, raw);
   const bevel = STYLES[rc.style]?.bevel ?? 0;
@@ -342,7 +345,9 @@ export function generateCharacter(recipe: CharacterRecipe): Character {
 
   const materials = materialsFor(rc);
   const body = buildBody(rc, sk);
-  const texture = paintFace(rc.face, rc.body.skin, sk.dims, body.head, rc.outfit.beard);
+  const face = paintFace(rc.face, rc.body.skin, sk.dims, body.head, rc.outfit.beard);
+  // chunky pixels (PS1): each block of texels takes the colour at its centre
+  const texture = STYLES[rc.style]?.pixelFace ? pixelate(face, STYLES[rc.style]!.pixelFace!) : face;
   const triangles = primitives.reduce((s, p) => s + p.mesh.indices.length / 3, 0);
   const unoptimized = buildRawParts(rc, sk).reduce((s, p) => {
     const k = sidesFor(p, K);
@@ -404,4 +409,28 @@ export function generateCharacter(recipe: CharacterRecipe): Character {
     ...(lods ? { lods } : {}),
     stats: { triangles, vertices, bones: sk.bones.length, parts: parts.length, unoptimized },
   };
+}
+
+/** snap a #rrggbb colour to 5 bits per channel */
+function to15bit(hex: string): string {
+  const v = parseInt(hex.slice(1, 7), 16);
+  const q = (c: number) => Math.round((Math.round((c / 255) * 31) / 31) * 255);
+  const r = q((v >> 16) & 255);
+  const g = q((v >> 8) & 255);
+  const b = q(v & 255);
+  return '#' + [r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('');
+}
+
+/** blocky texture: each `k`×`k` block takes the colour at its centre (same size, so UVs still fit) */
+function pixelate(t: Texture, k: number): Texture {
+  const rgba = new Uint8Array(t.rgba.length);
+  for (let y = 0; y < t.height; y++)
+    for (let x = 0; x < t.width; x++) {
+      const sx = Math.min(t.width - 1, Math.floor(x / k) * k + (k >> 1));
+      const sy = Math.min(t.height - 1, Math.floor(y / k) * k + (k >> 1));
+      const s = (sy * t.width + sx) * 4;
+      const d = (y * t.width + x) * 4;
+      for (let c = 0; c < 4; c++) rgba[d + c] = t.rgba[s + c];
+    }
+  return { ...t, rgba };
 }

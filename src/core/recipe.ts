@@ -11,7 +11,7 @@ import type { PatternId } from './patterns';
 import type { GarmentFit } from './fit';
 
 // ─────────────────────────────────────────────────────────────── styles ──
-export type StyleId = 'blocky' | 'boxy' | 'chibi' | 'stylized' | 'faceted' | 'realistic' | 'heroic' | 'stocky' | 'voxel' | 'voxelslim' | 'mannequin' | 'figure' | 'brick' | 'brickslim' | 'capsule' | 'segments' | 'puppet';
+export type StyleId = 'blocky' | 'boxy' | 'chibi' | 'stylized' | 'faceted' | 'realistic' | 'heroic' | 'stocky' | 'voxel' | 'voxelslim' | 'mannequin' | 'figure' | 'brick' | 'brickslim' | 'capsule' | 'segments' | 'puppet' | 'ps1';
 
 export interface Style {
   label: string;
@@ -62,6 +62,12 @@ export interface Style {
   uniform?: boolean;
   /** segmented construction: rigid per-bone blocks with recessed hinges (value = hinge size as a fraction of the block) */
   segmented?: number;
+  /** at most this many sides around any part (small bits get 4): the late-90s polygon budget */
+  sides?: number;
+  /** paint the face this many texels per block (chunky pixels, like a 32×16 face texture) */
+  pixelFace?: number;
+  /** snap every colour to the 15-bit palette of the first PlayStation (5 bits per channel) */
+  palette15?: boolean;
 }
 
 export const STYLES: Record<StyleId, Style> = {
@@ -178,6 +184,13 @@ export const STYLES: Record<StyleId, Style> = {
     headsTall: 6.4, headW: 0.4, headD: 0.44, arm: 0.92, leg: 0.95, torso: 0.95, definition: 0.4,
     legFrac: 0.57, armFrac: 0.48, neck: 0.2, hand: 0.95, foot: 0.95, roundness: 1, eyeLine: 0.46, faceScale: 1.05,
     simplify: 5, raceBlend: 0.4, shading: 'smooth', segmented: 0.45,
+  },
+  ps1: {
+    label: 'PS1',
+    blurb: 'Late-90s console 3D: a few hundred polygons, Gouraud shading, a chunky pixel face, 15-bit colour.',
+    headsTall: 6.6, headW: 0.36, headD: 0.42, arm: 1.12, leg: 1.08, torso: 1.08, definition: 0.35,
+    legFrac: 0.57, armFrac: 0.46, neck: 0.2, hand: 1.25, foot: 1.15, roundness: 0.35, eyeLine: 0.48, faceScale: 1.55,
+    simplify: 5, raceBlend: 0.45, shading: 'smooth', straightLimbs: true, sides: 6, pixelFace: 3, palette15: true, gloss: 1,
   },
 };
 
