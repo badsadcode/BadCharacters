@@ -123,6 +123,74 @@ export function buildClothing(rc: CharacterRecipe, sk: Skeleton, body: PartMap):
     out.push(part);
   };
 
+  /**
+   * Coat tails: one loose panel per leg instead of one stiff tube around both (which can only flare
+   * like a bell). Each tail is a rounded panel centred on its leg, wide enough to overlap the other
+   * in the middle (so it reads as one coat, open at the front), hanging straight to the hem with a
+   * little flare. It follows the hips at the top and its own thigh lower down, without bending at
+   * the knee, so the two tails swing apart when walking, like a real coat.
+   */
+  const tails = (name: string, material: string, lengthY: number, inflate: number, flare: number) => {
+    const hip = sampleRing(torso.rings, K(torso, 'hip'));
+    const top = d.hipY + 0.06 * d.u;
+    const steps = 6;
+    const legSpan = d.hipY - d.kneeY;
+    for (const sd of sides) {
+      const s = sd === 'L' ? 1 : -1;
+      const UL = s > 0 ? 'LeftUpperLeg' : 'RightUpperLeg';
+      const cx = s * d.hipJX * 0.85;
+      // round enough to enclose the leg (and trousers) and to overlap the other tail in the middle
+      const a0 = Math.max(d.thighR * 1.18, Math.abs(cx) + 0.025 * d.u, hip.a * 0.62) + inflate;
+      const b0 = Math.max(hip.b * 1.02, d.thighR * 1.22) + inflate;
+      // everything this tail must cover: the leg and whatever is already worn on it
+      const inner: V3[] = [];
+      const take = (p: Part) => {
+        for (const r of p.rings)
+          for (let k = 0; k < 16; k++) {
+            const [px, py] = ringPoint(r, (k / 16) * Math.PI * 2);
+            inner.push(add(r.c, add(scale(r.p, px), scale(r.q, py))));
+          }
+      };
+      take(body[`leg.${sd}`]);
+      for (const g of out) if (new RegExp(`^(bottom|legs|feet)\\..*\\.${sd}$`).test(g.name)) take(g);
+      const n = 2.2;
+      const rings: Ring[] = [];
+      let prevA = 0;
+      let prevB = 0;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const y = lerp(top, lengthY, t);
+        // the drape: barely any flare near the hips, more toward the hem, a touch outward
+        const f = flare * t * t;
+        const c: V3 = [cx + s * f * 0.35, y, -0.01 * d.u * t];
+        let a = a0 + f * 0.8;
+        let b = b0 + f;
+        // grow until every leg / trouser / boot point near this height is inside (square legs have corners)
+        const band = (Math.abs(top - lengthY) / steps) * 0.6;
+        let k = 1;
+        for (const P of inner) if (Math.abs(P[1] - y) <= band) k = Math.max(k, (Math.abs((P[0] - c[0]) / (a - inflate)) ** n + Math.abs((P[2] - c[2]) / (b - inflate)) ** n) ** (1 / n));
+        a = Math.max((a - inflate) * k + inflate, prevA * 0.97);
+        b = Math.max((b - inflate) * k + inflate, prevB * 0.97);
+        prevA = a;
+        prevB = b;
+        rings.push(ring(c, X, Z, a, b, n, hip.w));
+      }
+      // the hem folds back inward a little, so it has a lip instead of a sharp open edge
+      const hem = rings[rings.length - 1];
+      rings.push({ ...hem, a: hem.a - inflate * 0.8, b: hem.b - inflate * 0.8 });
+      out.push({
+        name: `${name}.${sd}`,
+        material,
+        rings,
+        vertexWeights: (_i, _xn, _yn, r): Weights => {
+          // hips at the waist, the thigh lower down (not the shin: the tail doesn't bend at the knee)
+          const k = clamp((top - r.c[1]) / (0.7 * legSpan)) * 0.85;
+          return mergeWeights(W(['Hips', 1]), W([UL, 1]), k);
+        },
+      });
+    }
+  };
+
   /** sole slab under a foot */
   const soles = (slot: SlotId, thick: number, inflate: number) => {
     for (const s of sides) {
@@ -189,6 +257,21 @@ export function buildClothing(rc: CharacterRecipe, sk: Skeleton, body: PartMap):
     shirtBody('top', 'hip', -0.25, 'neckBase', -0.25, 3 * e);
     sleeves('top', 'wrist', 0.1, 3 * e, 0.035 * d.u);
     skirt('top.skirt', mat('top'), d.ankleY * 1.3, 3 * e, 0.11 * d.u);
+  } else if (t === 'robesplit') {
+    // a long robe hanging in two tails to the ankles (the classic Robe is one wide tube)
+    shirtBody('top', 'hip', -0.25, 'neckBase', -0.25, 3 * e);
+    sleeves('top', 'wrist', 0.1, 3 * e, 0.035 * d.u);
+    tails('top.tail', mat('top'), d.ankleY * 1.35, 3 * e, 0.05 * d.u);
+    band('top.sash', mat('top', true), torso, K(torso, 'waist'), 0.06, 4 * e);
+  } else if (t === 'trench' || t === 'duster' || t === 'greatcoat') {
+    // coats with split tails (see tails): trench to below the knee, duster and greatcoat to mid-calf
+    const heavy = t === 'greatcoat';
+    shirtBody('top', 'hip', -0.25, 'neckBase', -0.1, (heavy ? 5 : 4) * e);
+    sleeves('top', 'wrist', -0.1, (heavy ? 5 : 4) * e, e * 2);
+    const hemY = t === 'trench' ? d.kneeY - 0.15 * (d.kneeY - d.ankleY) : d.kneeY - 0.5 * (d.kneeY - d.ankleY);
+    tails('top.tail', mat('top'), hemY, (heavy ? 5 : 4) * e, (t === 'duster' ? 0.07 : 0.045) * d.u);
+    band('top.collar', mat('top', true), torso, K(torso, 'shoulderTop', 0.2), 0.22, (heavy ? 6 : 5) * e);
+    if (t !== 'duster') band('top.belt', mat('top', true), torso, K(torso, 'waist'), 0.07, (heavy ? 6 : 5) * e);
   } else if (t === 'coat') {
     shirtBody('top', 'hip', -0.25, 'neckBase', -0.1, 4 * e);
     sleeves('top', 'wrist', -0.1, 4 * e, e * 2);
