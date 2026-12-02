@@ -44,7 +44,9 @@ describe('every style × every theme', () => {
         expect(minY).toBeGreaterThan(-0.001); // nothing below the floor
         expect(minY).toBeLessThan(0.02); // …and nobody hovers
         // polygon budget (medium detail, any outfit)
-        expect(ch.stats.triangles).toBeLessThan(rc.mesh.detail === 'medium' ? 5000 : 8000);
+        // (a sculpted body is a dense, even surface: its own budget)
+        const sculpt = !!STYLES[style].sculpt;
+        expect(ch.stats.triangles).toBeLessThan(sculpt ? (rc.mesh.detail === 'medium' ? 22000 : 40000) : rc.mesh.detail === 'medium' ? 5000 : 8000);
       });
     }
   }
@@ -53,13 +55,13 @@ describe('every style × every theme', () => {
 describe('polygon budget', () => {
   const tris = (rc: ReturnType<typeof randomRecipe>) => generateCharacter(rc).stats.triangles;
   it('the bald base body is under 2,600 triangles at medium detail in every style', () => {
-    for (const style of styles) expect(tris(randomRecipe(1, style, 'base')), style).toBeLessThan(2600);
+    for (const style of styles) expect(tris(randomRecipe(1, style, 'base')), style).toBeLessThan(STYLES[style].sculpt ? 20000 : 2600);
   });
   it('low detail stays under 3,000 triangles even in full plate', () => {
     for (const style of styles) {
       const rc = randomRecipe(3, style, 'knight');
       rc.mesh.detail = 'low';
-      expect(tris(rc), style).toBeLessThan(3000);
+      expect(tris(rc), style).toBeLessThan(STYLES[style].sculpt ? 14000 : 3000);
     }
   });
   it('Alden is under 3,000 triangles', () => {

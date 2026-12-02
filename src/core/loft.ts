@@ -196,7 +196,7 @@ export function ringPoint(r: Ring, th: number): [number, number] {
 }
 
 // ────────────────────────────────────────────────────────────── loft ──
-function finishWeights(w: Weights): [number[], number[]] {
+export function finishWeights(w: Weights): [number[], number[]] {
   const top = [...w].sort((x, y) => y[1] - x[1]).slice(0, 4);
   const sum = top.reduce((s, [, x]) => s + x, 0) || 1;
   const j = [0, 0, 0, 0];

@@ -21,6 +21,7 @@ import { spreadClips } from './spread';
 import { plantStationaryFeet } from './ik';
 import { twistClips } from './twist';
 import { idleFloor, torsoProfile } from './torso';
+import { SCULPTED, sculptBody } from './sculpt';
 import { applyFits } from './fit';
 import { SPREAD, sv } from './races';
 import { buildWeapon, BuiltWeapon } from '../weapons/badgun';
@@ -296,12 +297,27 @@ export function generateCharacter(recipe: CharacterRecipe): Character {
   const section = STYLES[rc.style]?.section;
   snapGearSockets(sk, raw, K, bevel, section);
   const split = !!rc.mesh.splitGarments;
-  const by = meshesFor(parts, K, bevel, section, split);
+  // sculpted style: the body parts melt into one seamless surface; clothes and small bits stay lofted
+  const sculpt = STYLES[rc.style]?.sculpt;
+  const sculptCell = (scale: number) => ({ low: 0.016, medium: 0.011, high: 0.008 }[rc.mesh.detail] ?? 0.011) * sk.dims.H * scale;
+  const sculpted = (ps: Part[], cell: number, split2: boolean) => {
+    const by2 = meshesFor(ps.filter((p) => !SCULPTED.has(p.name)), K, bevel, section, split2);
+    const body = raw.filter((p) => SCULPTED.has(p.name));
+    // (a little inside the parts' outline: clothes are cut from those parts, the melted joins are fuller)
+    for (const [mat, m] of sculptBody(body, { cell, blend: sculpt! * sk.dims.H, inset: 0.005 * sk.dims.H })) {
+      const key = split2 ? `body|${mat}` : mat;
+      if (!by2.has(key)) by2.set(key, emptyMesh());
+      appendMesh(by2.get(key)!, m);
+    }
+    return by2;
+  };
+  const by = sculpt ? sculpted(parts, sculptCell(1), split) : meshesFor(parts, K, bevel, section, split);
   const order = [...by.keys()];
 
   // morph targets: rebuild with fat/muscle pushed to the extremes, on the SAME skeleton
   let morphs: MorphTarget[] = [];
-  if (rc.mesh.morphs) {
+  // (a sculpted surface doesn't keep its vertices when the body changes: no blend shapes)
+  if (rc.mesh.morphs && !sculpt) {
     const variants: [string, Partial<CharacterRecipe['body']>][] = [
       ['Fat+', { fat: 1 }],
       ['Fat-', { fat: 0 }],
@@ -392,7 +408,7 @@ export function generateCharacter(recipe: CharacterRecipe): Character {
       let ps = buildParts(flat, sk, undefined, raw, L.tol).parts;
       // far away: buttons, claws, eyes and other little things go
       if (L.small < Infinity) ps = ps.filter((p) => p.lod !== 'small' || Math.max(...p.rings.map((r) => Math.max(r.a, r.b))) > L.small);
-      const lby = meshesFor(ps, L.sides, bevel, section);
+      const lby = sculpt ? sculpted(ps, sculptCell(L.level === 1 ? 1.7 : 2.8), false) : meshesFor(ps, L.sides, bevel, section);
       const prims = [...lby.entries()].map(([material, mesh]) => ({ material, mesh: rc.mesh.shading === 'flat' ? unweld(mesh) : mesh }));
       return { level: L.level, primitives: prims, triangles: prims.reduce((n, p) => n + p.mesh.indices.length / 3, 0) };
     });

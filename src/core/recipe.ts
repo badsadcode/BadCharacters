@@ -11,7 +11,7 @@ import type { PatternId } from './patterns';
 import type { GarmentFit } from './fit';
 
 // ─────────────────────────────────────────────────────────────── styles ──
-export type StyleId = 'blocky' | 'boxy' | 'chibi' | 'stylized' | 'faceted' | 'realistic' | 'heroic' | 'stocky' | 'voxel' | 'voxelslim' | 'mannequin' | 'figure' | 'brick' | 'brickslim' | 'capsule' | 'segments' | 'puppet' | 'ps1' | 'anatomical';
+export type StyleId = 'blocky' | 'boxy' | 'chibi' | 'stylized' | 'faceted' | 'realistic' | 'heroic' | 'stocky' | 'voxel' | 'voxelslim' | 'mannequin' | 'figure' | 'brick' | 'brickslim' | 'capsule' | 'segments' | 'puppet' | 'ps1' | 'anatomical' | 'sculpted';
 
 export interface Style {
   label: string;
@@ -74,6 +74,11 @@ export interface Style {
    * so every other style's body is exactly as it was.
    */
   anatomy?: number;
+  /**
+   * sculpted body: the body parts melt into one seamless surface (a smooth union of soft shapes)
+   * instead of separate tubes; the value is how far apart shapes start melting (× height)
+   */
+  sculpt?: number;
 }
 
 export const STYLES: Record<StyleId, Style> = {
@@ -204,6 +209,13 @@ export const STYLES: Record<StyleId, Style> = {
     headsTall: 7.6, headW: 0.31, headD: 0.4, arm: 1, leg: 1, torso: 1, definition: 1,
     legFrac: 0.6, armFrac: 0.46, neck: 0.3, hand: 1, foot: 1, roundness: 0.78, eyeLine: 0.47, faceScale: 0.9,
     shading: 'smooth', anatomy: 1,
+  },
+  sculpted: {
+    label: 'Sculpted',
+    blurb: 'One seamless body, like a clay sculpt: the arms, legs, neck and head melt smoothly into the torso, no seams.',
+    headsTall: 6.6, headW: 0.36, headD: 0.42, arm: 1.08, leg: 1.05, torso: 1.04, definition: 0.85,
+    legFrac: 0.57, armFrac: 0.47, neck: 0.25, hand: 1.1, foot: 1.05, roundness: 1, eyeLine: 0.47, faceScale: 1.1,
+    shading: 'smooth', anatomy: 0.6, sculpt: 0.022,
   },
 };
 
