@@ -46,7 +46,8 @@ describe('every style × every theme', () => {
         // polygon budget (medium detail, any outfit)
         // (a sculpted body is a dense, even surface: its own budget)
         const sculpt = !!STYLES[style].sculpt;
-        expect(ch.stats.triangles).toBeLessThan(sculpt ? (rc.mesh.detail === 'medium' ? 22000 : 40000) : rc.mesh.detail === 'medium' ? 5000 : 8000);
+        const vox = !!STYLES[style].voxel;
+        expect(ch.stats.triangles).toBeLessThan(sculpt ? (rc.mesh.detail === 'medium' ? 22000 : 40000) : vox ? (rc.mesh.detail === 'medium' ? 12000 : 20000) : rc.mesh.detail === 'medium' ? 5000 : 8000);
       });
     }
   }
@@ -55,13 +56,13 @@ describe('every style × every theme', () => {
 describe('polygon budget', () => {
   const tris = (rc: ReturnType<typeof randomRecipe>) => generateCharacter(rc).stats.triangles;
   it('the bald base body is under 2,600 triangles at medium detail in every style', () => {
-    for (const style of styles) expect(tris(randomRecipe(1, style, 'base')), style).toBeLessThan(STYLES[style].sculpt ? 20000 : 2600);
+    for (const style of styles) expect(tris(randomRecipe(1, style, 'base')), style).toBeLessThan(STYLES[style].sculpt ? 20000 : STYLES[style].voxel ? 6000 : 2600);
   });
   it('low detail stays under 3,000 triangles even in full plate', () => {
     for (const style of styles) {
       const rc = randomRecipe(3, style, 'knight');
       rc.mesh.detail = 'low';
-      expect(tris(rc), style).toBeLessThan(STYLES[style].sculpt ? 14000 : 3000);
+      expect(tris(rc), style).toBeLessThan(STYLES[style].sculpt ? 14000 : STYLES[style].voxel ? 6000 : 3000);
     }
   });
   it('Alden is under 3,000 triangles', () => {
@@ -99,7 +100,9 @@ describe('body', () => {
       const face = ch.primitives.find((p) => p.material === 'face')!.mesh;
       let maxY = 0;
       for (let i = 1; i < face.positions.length; i += 3) maxY = Math.max(maxY, face.positions[i]);
-      expect(Math.abs(maxY - rc.body.height) / rc.body.height).toBeLessThan(0.01);
+      // (voxel art is a whole number of voxels tall: within a voxel and a half)
+      const vox = STYLES[style].voxel;
+      expect(Math.abs(maxY - rc.body.height) / rc.body.height, style).toBeLessThan(vox ? 1.5 / vox : 0.01);
     }
   });
   it('every closed body part faces outward (positive volume)', () => {

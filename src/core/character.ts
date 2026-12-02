@@ -21,7 +21,7 @@ import { spreadClips } from './spread';
 import { plantStationaryFeet } from './ik';
 import { twistClips } from './twist';
 import { idleFloor, torsoProfile } from './torso';
-import { SCULPTED, sculptBody } from './sculpt';
+import { SCULPTED, sculptBody, voxelize } from './sculpt';
 import { applyFits } from './fit';
 import { SPREAD, sv } from './races';
 import { buildWeapon, BuiltWeapon } from '../weapons/badgun';
@@ -311,13 +311,28 @@ export function generateCharacter(recipe: CharacterRecipe): Character {
     }
     return by2;
   };
-  const by = sculpt ? sculpted(parts, sculptCell(1), split) : meshesFor(parts, K, bevel, section, split);
+  // voxel art: the body and its clothes filled into cubes; hand props stay as they are
+  const voxel = STYLES[rc.style]?.voxel;
+  const voxelSize = (scale: number) => (sk.dims.H / (voxel! * ({ low: 0.72, medium: 1, high: 1.36 }[rc.mesh.detail] ?? 1))) * scale;
+  const voxels = (ps: Part[], size: number, split2: boolean) => {
+    const isProp = (p: Part) => garmentGroup(p.name) === 'prop' || /^prop/.test(p.material);
+    const by2 = meshesFor(ps.filter(isProp), K, bevel, section, split2);
+    const body = raw.filter((p) => garmentGroup(p.name) === 'body' && p.material !== 'joint');
+    const cloth = raw.filter((p) => garmentGroup(p.name) !== 'body' && !isProp(p));
+    for (const [mat, m] of voxelize([...body, ...cloth], { size, bodyCount: body.length, hairFrom: true })) {
+      const key = split2 ? `body|${mat}` : mat;
+      if (!by2.has(key)) by2.set(key, emptyMesh());
+      appendMesh(by2.get(key)!, m);
+    }
+    return by2;
+  };
+  const by = voxel ? voxels(parts, voxelSize(1), split) : sculpt ? sculpted(parts, sculptCell(1), split) : meshesFor(parts, K, bevel, section, split);
   const order = [...by.keys()];
 
   // morph targets: rebuild with fat/muscle pushed to the extremes, on the SAME skeleton
   let morphs: MorphTarget[] = [];
   // (a sculpted surface doesn't keep its vertices when the body changes: no blend shapes)
-  if (rc.mesh.morphs && !sculpt) {
+  if (rc.mesh.morphs && !sculpt && !voxel) {
     const variants: [string, Partial<CharacterRecipe['body']>][] = [
       ['Fat+', { fat: 1 }],
       ['Fat-', { fat: 0 }],
@@ -408,7 +423,7 @@ export function generateCharacter(recipe: CharacterRecipe): Character {
       let ps = buildParts(flat, sk, undefined, raw, L.tol).parts;
       // far away: buttons, claws, eyes and other little things go
       if (L.small < Infinity) ps = ps.filter((p) => p.lod !== 'small' || Math.max(...p.rings.map((r) => Math.max(r.a, r.b))) > L.small);
-      const lby = sculpt ? sculpted(ps, sculptCell(L.level === 1 ? 1.7 : 2.8), false) : meshesFor(ps, L.sides, bevel, section);
+      const lby = voxel ? voxels(ps, voxelSize(L.level === 1 ? 1.5 : 2.2), false) : sculpt ? sculpted(ps, sculptCell(L.level === 1 ? 1.7 : 2.8), false) : meshesFor(ps, L.sides, bevel, section);
       const prims = [...lby.entries()].map(([material, mesh]) => ({ material, mesh: rc.mesh.shading === 'flat' ? unweld(mesh) : mesh }));
       return { level: L.level, primitives: prims, triangles: prims.reduce((n, p) => n + p.mesh.indices.length / 3, 0) };
     });

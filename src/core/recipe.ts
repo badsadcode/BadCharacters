@@ -11,7 +11,7 @@ import type { PatternId } from './patterns';
 import type { GarmentFit } from './fit';
 
 // ─────────────────────────────────────────────────────────────── styles ──
-export type StyleId = 'blocky' | 'boxy' | 'chibi' | 'stylized' | 'faceted' | 'realistic' | 'heroic' | 'stocky' | 'voxel' | 'voxelslim' | 'mannequin' | 'figure' | 'brick' | 'brickslim' | 'capsule' | 'segments' | 'puppet' | 'ps1' | 'anatomical' | 'sculpted';
+export type StyleId = 'blocky' | 'boxy' | 'chibi' | 'stylized' | 'faceted' | 'realistic' | 'heroic' | 'stocky' | 'voxel' | 'voxelslim' | 'mannequin' | 'figure' | 'brick' | 'brickslim' | 'capsule' | 'segments' | 'puppet' | 'ps1' | 'anatomical' | 'sculpted' | 'voxelart';
 
 export interface Style {
   label: string;
@@ -79,6 +79,8 @@ export interface Style {
    * instead of separate tubes; the value is how far apart shapes start melting (× height)
    */
   sculpt?: number;
+  /** voxel art: body and clothes filled into cubes; the value is how many voxels tall the figure is at medium detail */
+  voxel?: number;
 }
 
 export const STYLES: Record<StyleId, Style> = {
@@ -216,6 +218,13 @@ export const STYLES: Record<StyleId, Style> = {
     headsTall: 6.6, headW: 0.36, headD: 0.42, arm: 1.08, leg: 1.05, torso: 1.04, definition: 0.85,
     legFrac: 0.57, armFrac: 0.47, neck: 0.25, hand: 1.1, foot: 1.05, roundness: 1, eyeLine: 0.47, faceScale: 1.1,
     shading: 'smooth', anatomy: 0.6, sculpt: 0.022,
+  },
+  voxelart: {
+    label: 'Voxel Art',
+    blurb: 'Built from real cubes, MagicaVoxel style: body and clothes filled into a grid, a pixel-art face.',
+    headsTall: 5.4, headW: 0.42, headD: 0.44, arm: 1.15, leg: 1.1, torso: 1.06, definition: 0.5,
+    legFrac: 0.55, armFrac: 0.48, neck: 0.15, hand: 1.2, foot: 1.15, roundness: 0.6, eyeLine: 0.46, faceScale: 1.4,
+    shading: 'flat', voxel: 44,
   },
 };
 

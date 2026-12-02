@@ -38,6 +38,9 @@ interface Seg {
   /** this segment ends its part there: a rounded dome instead of running on into the next segment */
   domeStart: boolean;
   domeEnd: boolean;
+  /** this segment ends its part with no cap (a sleeve, a hem, the bottom of a helmet): open there */
+  openStart: boolean;
+  openEnd: boolean;
   head?: { y0: number; h: number };
   lo: V3;
   hi: V3;
@@ -72,7 +75,7 @@ function segmentsOf(parts: Part[], pad: number): Seg[] {
       const R = Math.max(e0.a, e0.b, e1.a, e1.b) * 1.8 + pad;
       const lo: V3 = [Math.min(e0.c[0], e1.c[0]) - R, Math.min(e0.c[1], e1.c[1]) - R, Math.min(e0.c[2], e1.c[2]) - R];
       const hi: V3 = [Math.max(e0.c[0], e1.c[0]) + R, Math.max(e0.c[1], e1.c[1]) + R, Math.max(e0.c[2], e1.c[2]) + R];
-      out.push({ c0: e0.c, c1: e1.c, ax, L, p0: r0.p, q0: r0.q, p1: r1.p, q1: r1.q, a0: e0.a, b0: e0.b, a1: e1.a, b1: e1.b, w0: r0.w, w1: r1.w, material: p.material, part: pi, domeStart: i === 0, domeEnd: i === p.rings.length - 2, head, lo, hi });
+      out.push({ c0: e0.c, c1: e1.c, ax, L, p0: r0.p, q0: r0.q, p1: r1.p, q1: r1.q, a0: e0.a, b0: e0.b, a1: e1.a, b1: e1.b, w0: r0.w, w1: r1.w, material: p.material, part: pi, domeStart: i === 0 && !!p.capStart, domeEnd: i === p.rings.length - 2 && !!p.capEnd, openStart: i === 0 && !p.capStart, openEnd: i === p.rings.length - 2 && !p.capEnd, head, lo, hi });
     }
   }
   return out;
@@ -115,7 +118,9 @@ function segDist(s: Seg, P: V3): { d: number; t: number; axis: number } {
   // cross-section from running on like a pillar far beyond it
   // (but only well past the end: on the outside of a bend a point can be just past the end of one
   // segment AND before the start of the next, and must still count as inside the shared ring)
-  return { d: past > 0 ? Math.max(dr, past - 0.5 * Math.min(a, b)) : dr, t, axis };
+  // an open end (no cap) stays open: anything past it is outside
+  const open = past > 0 && ((along < 0 && s.openStart) || (along > s.L && s.openEnd));
+  return { d: past > 0 ? Math.max(dr, open ? past : past - 0.5 * Math.min(a, b)) : dr, t, axis };
 }
 
 /** polynomial smooth minimum: melts two shapes together within `k` */
@@ -334,5 +339,191 @@ export function sculptBody(parts: Part[], o: SculptOpts): Map<string, MeshData> 
     tri(a, b, c);
     tri(a, c, d);
   }
+  return meshes;
+}
+
+// ──────────────────────────────────────────────────────────────── voxels ──
+
+export interface VoxelOpts {
+  /** voxel edge (metres) */
+  size: number;
+  /** how many of `parts` (from the start) are the body: the rig comes from these */
+  bodyCount: number;
+  /** set: hair never covers the face */
+  hairFrom?: boolean;
+}
+
+/**
+ * Voxel art: the body AND its clothes filled into a grid of cubes, the outermost layer deciding each
+ * cube's material (a coat over a shirt over skin; hair never over the face), the face cubes taking the face texture's pixel at
+ * their spot (pixel art for free). Only cube faces between a filled and an empty cell are kept.
+ * Every cube corner is rigged from the body parts nearest it, and neighbouring cubes share their
+ * corners' weights, so the figure bends as one piece instead of its cubes drifting apart.
+ */
+export function voxelize(parts: Part[], o: VoxelOpts): Map<string, MeshData> {
+  const h = o.size;
+  const shell = 1.25 * h;
+  const segs = segmentsOf(parts, h);
+  if (!segs.length) return new Map();
+  const lo: V3 = [Infinity, Infinity, Infinity];
+  const hi: V3 = [-Infinity, -Infinity, -Infinity];
+  for (const s of segs)
+    for (let j = 0; j < 3; j++) {
+      lo[j] = Math.min(lo[j], s.lo[j]);
+      hi[j] = Math.max(hi[j], s.hi[j]);
+    }
+  // snap the grid so the soles sit on a voxel boundary at y = 0, and centre it left / right so the
+  // figure comes out symmetric (both eyes cut the same way)
+  lo[1] = Math.floor(Math.max(lo[1], 0) / h) * h;
+  const half = Math.ceil(Math.max(-lo[0], hi[0]) / h);
+  lo[0] = -half * h;
+  hi[0] = half * h;
+  const n = [0, 1, 2].map((j) => Math.ceil((hi[j] - lo[j]) / h) + 1);
+  const B = 6;
+  const nb = n.map((x) => Math.ceil(x / B));
+  const buckets: number[][] = Array.from({ length: nb[0] * nb[1] * nb[2] }, () => []);
+  segs.forEach((s, si) => {
+    const b0 = [0, 1, 2].map((j) => Math.max(0, Math.floor((s.lo[j] - lo[j]) / h / B)));
+    const b1 = [0, 1, 2].map((j) => Math.min(nb[j] - 1, Math.floor((s.hi[j] - lo[j]) / h / B)));
+    for (let x = b0[0]; x <= b1[0]; x++) for (let y = b0[1]; y <= b1[1]; y++) for (let z = b0[2]; z <= b1[2]; z++) buckets[(x * nb[1] + y) * nb[2] + z].push(si);
+  });
+  const bucketOf = (P: V3) => {
+    const b = [0, 1, 2].map((j) => Math.max(0, Math.min(nb[j] - 1, Math.floor((P[j] - lo[j]) / h / B))));
+    return buckets[(b[0] * nb[1] + b[1]) * nb[2] + b[2]];
+  };
+
+  // each cell: empty (-1) or the outermost part it's inside (parts later in the list are worn over
+  // earlier ones), with the segment and spot along it (for the face texture)
+  const cells = new Int32Array(n[0] * n[1] * n[2]).fill(-1);
+  const cellSeg = new Int32Array(n[0] * n[1] * n[2]);
+  const cellT = new Float32Array(n[0] * n[1] * n[2]);
+  const idx = (x: number, y: number, z: number) => (x * n[1] + y) * n[2] + z;
+  for (let x = 0; x < n[0]; x++)
+    for (let y = 0; y < n[1]; y++)
+      for (let z = 0; z < n[2]; z++) {
+        const P: V3 = [lo[0] + (x + 0.5) * h, lo[1] + (y + 0.5) * h, lo[2] + (z + 0.5) * h];
+        // per part: the segment with the nearest centre line (as in the sculpt)
+        const best = new Map<number, { d: number; axis: number; si: number; t: number }>();
+        for (const si of bucketOf(P)) {
+          const s = segs[si];
+          const r = segDist(s, P);
+          // clothes are shells, not solids: only a layer about a voxel thick under their surface
+          // (so the face shows under a helmet's rim and the arms inside the sleeves)
+          const d = s.part >= o.bodyCount ? Math.max(r.d, -shell - r.d) : r.d;
+          const b = best.get(s.part);
+          if (!b || r.axis < b.axis - 1e-9 || (Math.abs(r.axis - b.axis) <= 1e-9 && d < b.d)) best.set(s.part, { d, axis: r.axis, si, t: r.t });
+        }
+        // the outermost layer wins (parts later in the list are worn over earlier ones)…
+        let top = -1;
+        for (const [pi, b] of best)
+          if (b.d < 0 && pi > top) {
+            top = pi;
+            cellSeg[idx(x, y, z)] = b.si;
+            cellT[idx(x, y, z)] = b.t;
+          }
+        // …except that hair never covers the face (in the lofted styles that bit of the hair is
+        // hidden under it): on the front of the head, brow to chin, the face cell stays the face
+        if (top >= 0 && o.hairFrom !== undefined && parts[top].name.startsWith('hair')) {
+          for (const [pi, b] of best) {
+            const hs = segs[b.si];
+            if (b.d >= 0 || !hs.head || parts[pi].name !== 'head') continue;
+            const cc = lerp3(hs.c0, hs.c1, b.t);
+            const v = sub(P, cc);
+            const ang = Math.atan2(dot(v, lerp3(hs.q0, hs.q1, b.t)), dot(v, lerp3(hs.p0, hs.p1, b.t)));
+            const u = (((ang + Math.PI / 2) / (2 * Math.PI)) % 1 + 1) % 1;
+            const vv = 1 - (P[1] - hs.head.y0) / hs.head.h;
+            if (u > 0.33 && u < 0.67 && vv > 0.32) {
+              top = pi;
+              cellSeg[idx(x, y, z)] = b.si;
+              cellT[idx(x, y, z)] = b.t;
+            }
+          }
+        }
+        cells[idx(x, y, z)] = top;
+      }
+
+  // the rig at each grid corner: from the body parts nearest it (shared by every cube touching it)
+  const cornerW = new Map<number, [number[], number[]]>();
+  const bodySegs = segs.filter((s) => s.part < o.bodyCount);
+  const weightsAt = (cx: number, cy: number, cz: number): [number[], number[]] => {
+    const key = (cx * (n[1] + 1) + cy) * (n[2] + 1) + cz;
+    const have = cornerW.get(key);
+    if (have) return have;
+    const P: V3 = [lo[0] + cx * h, lo[1] + cy * h, lo[2] + cz * h];
+    const near = bucketOf(P)
+      .filter((si) => segs[si].part < o.bodyCount)
+      .map((si) => ({ s: segs[si], ...segDist(segs[si], P) }));
+    const list = near.length ? near : bodySegs.map((s) => ({ s, ...segDist(s, P) }));
+    const dmin = Math.min(...list.map((x) => x.d));
+    const acc = new Map<number, number>();
+    for (const x of list) {
+      const c = Math.max(0, 1 - (x.d - dmin) / (1.5 * h)) ** 2;
+      if (c <= 0) continue;
+      for (const [bone, w] of x.s.w0) acc.set(bone, (acc.get(bone) ?? 0) + c * w * (1 - x.t));
+      for (const [bone, w] of x.s.w1) acc.set(bone, (acc.get(bone) ?? 0) + c * w * x.t);
+    }
+    const w = finishWeights([...acc.entries()].filter(([, v]) => v > 1e-6));
+    cornerW.set(key, w);
+    return w;
+  };
+
+  const meshes = new Map<string, MeshData>();
+  const meshOf = (mat: string) => {
+    if (!meshes.has(mat)) meshes.set(mat, emptyMesh());
+    return meshes.get(mat)!;
+  };
+  // the six faces of a cube: normal, and its four corners (counter-clockwise seen from outside)
+  const FACES: [V3, [number, number, number][]][] = [
+    [[1, 0, 0], [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]]],
+    [[-1, 0, 0], [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]]],
+    [[0, 1, 0], [[0, 1, 0], [0, 1, 1], [1, 1, 1], [1, 1, 0]]],
+    [[0, -1, 0], [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]]],
+    [[0, 0, 1], [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]]],
+    [[0, 0, -1], [[0, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 0]]],
+  ];
+  for (let x = 0; x < n[0]; x++)
+    for (let y = 0; y < n[1]; y++)
+      for (let z = 0; z < n[2]; z++) {
+        const c = cells[idx(x, y, z)];
+        if (c < 0) continue;
+        const s = segs[cellSeg[idx(x, y, z)]];
+        const mat = s.material;
+        // the face is painted ON the head's cubes (like a voxel character's face texture), not built
+        // from them: each corner gets its own spot on the face texture, so the eyes, brows and mouth
+        // show at the texture's resolution, crisp, across the blocky head
+        const headUv = s.head
+          ? (P: V3): [number, number] => {
+              const t = cellT[idx(x, y, z)];
+              const v = sub(P, lerp3(s.c0, s.c1, t));
+              const ang = Math.atan2(dot(v, lerp3(s.q0, s.q1, t)), dot(v, lerp3(s.p0, s.p1, t)));
+              return [(((ang + Math.PI / 2) / (2 * Math.PI)) % 1 + 1) % 1, Math.max(0, Math.min(1, 1 - (P[1] - s.head!.y0) / s.head!.h))];
+            }
+          : undefined;
+        for (const [nrm, quad] of FACES) {
+          const X = x + nrm[0];
+          const Y = y + nrm[1];
+          const Z = z + nrm[2];
+          const outside = X < 0 || Y < 0 || Z < 0 || X >= n[0] || Y >= n[1] || Z >= n[2] || cells[idx(X, Y, Z)] < 0;
+          if (!outside) continue;
+          const m = meshOf(mat);
+          const base = m.positions.length / 3;
+          const corners = quad.map(([i, j, k]) => [x + i, y + j, z + k] as [number, number, number]);
+          const Ps = corners.map(([cx, cy, cz]) => [lo[0] + cx * h, lo[1] + cy * h, lo[2] + cz * h] as V3);
+          let uvs = headUv ? Ps.map(headUv) : undefined;
+          // a face quad across the seam at the back of the head: unwrap it (the texture repeats)
+          if (uvs && Math.max(...uvs.map((q) => q[0])) - Math.min(...uvs.map((q) => q[0])) > 0.5) uvs = uvs.map(([u, v]) => [u < 0.5 ? u + 1 : u, v]);
+          for (const [ci, [cx, cy, cz]] of corners.entries()) {
+            const P = Ps[ci];
+            m.positions.push(...P);
+            m.normals.push(...nrm);
+            // fabric patterns keep their scale in metres; the face texture is painted across the head
+            m.uvs.push(...(uvs ? uvs[ci] : [(P[0] + P[2]) / 0.3, P[1] / 0.3]));
+            const [jj, ww] = weightsAt(cx, cy, cz);
+            m.joints.push(...jj);
+            m.weights.push(...ww);
+          }
+          m.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+        }
+      }
   return meshes;
 }
