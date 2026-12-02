@@ -11,7 +11,7 @@ import type { PatternId } from './patterns';
 import type { GarmentFit } from './fit';
 
 // ─────────────────────────────────────────────────────────────── styles ──
-export type StyleId = 'blocky' | 'boxy' | 'chibi' | 'stylized' | 'faceted' | 'realistic' | 'heroic' | 'stocky' | 'voxel' | 'voxelslim' | 'mannequin' | 'figure' | 'brick' | 'brickslim' | 'capsule' | 'segments' | 'puppet' | 'ps1';
+export type StyleId = 'blocky' | 'boxy' | 'chibi' | 'stylized' | 'faceted' | 'realistic' | 'heroic' | 'stocky' | 'voxel' | 'voxelslim' | 'mannequin' | 'figure' | 'brick' | 'brickslim' | 'capsule' | 'segments' | 'puppet' | 'ps1' | 'anatomical';
 
 export interface Style {
   label: string;
@@ -68,6 +68,12 @@ export interface Style {
   pixelFace?: number;
   /** snap every colour to the 15-bit palette of the first PlayStation (5 bits per channel) */
   palette15?: boolean;
+  /**
+   * 0 … 1: real anatomy in the body's shapes (pelvis crest, narrow waist, lats, pecs, shoulder
+   * blades, trapezius, quads, hamstrings, calves, deltoids, biceps, forearm muscle). Unset = none,
+   * so every other style's body is exactly as it was.
+   */
+  anatomy?: number;
 }
 
 export const STYLES: Record<StyleId, Style> = {
@@ -191,6 +197,13 @@ export const STYLES: Record<StyleId, Style> = {
     headsTall: 6.6, headW: 0.36, headD: 0.42, arm: 1.12, leg: 1.08, torso: 1.08, definition: 0.35,
     legFrac: 0.57, armFrac: 0.46, neck: 0.2, hand: 1.25, foot: 1.15, roundness: 0.35, eyeLine: 0.48, faceScale: 1.55,
     simplify: 5, raceBlend: 0.45, shading: 'smooth', straightLimbs: true, sides: 6, pixelFace: 3, palette15: true, gloss: 1,
+  },
+  anatomical: {
+    label: 'Anatomical',
+    blurb: 'Realistic adult proportions with real anatomy in the shapes: pecs, shoulder blades, lats, a narrow waist, quads, calves, deltoids, biceps.',
+    headsTall: 7.6, headW: 0.31, headD: 0.4, arm: 1, leg: 1, torso: 1, definition: 1,
+    legFrac: 0.6, armFrac: 0.46, neck: 0.3, hand: 1, foot: 1, roundness: 0.78, eyeLine: 0.47, faceScale: 0.9,
+    shading: 'smooth', anatomy: 1,
   },
 };
 

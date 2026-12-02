@@ -47,6 +47,9 @@ export function buildBody(rc: CharacterRecipe, sk: Skeleton): PartMap {
   const T = (y: number, a: number, b: number, w: Weights, tag: string, extra: Partial<Ring> = {}, z = 0) =>
     ring([0, y, z], X, Z, a, b, n, w, { tag, ...extra });
   const hy = d.hipY;
+  // anatomy (the Anatomical style; 0 everywhere else, so those bodies are unchanged)
+  const AN = st.anatomy ?? 0;
+  const mus = (0.6 + 0.8 * rc.body.muscle) * (1 - 0.5 * rc.body.fat) * AN; // muscle shows less under fat
   parts.torso = {
     name: 'torso',
     material: 'skin',
@@ -56,14 +59,18 @@ export function buildBody(rc: CharacterRecipe, sk: Skeleton): PartMap {
       T(hy - 0.09 * u, d.hipHW * 0.32, d.hipHD * 0.4, W(['Hips', 1]), 'bottom'),
       T(hy - 0.065 * u, d.hipHW * 0.74, d.hipHD * 0.84, W(['Hips', 1]), 'crotch', { bb: d.butt * 0.6 }),
       T(hy, d.hipHW, d.hipHD, W(['Hips', 1]), 'hip', { bb: d.butt }),
-      T(hy + 0.2 * tl, lerp(d.hipHW, d.waistHW, 0.55), lerp(d.hipHD, d.waistHD, 0.5), W(['Hips', 0.55], ['Spine', 0.45]), 'lowWaist', { bb: d.butt * 0.35, fb: d.belly * 0.75 }),
-      T(hy + 0.38 * tl, d.waistHW, d.waistHD, W(['Spine', 1]), 'waist', { fb: d.belly }),
-      T(hy + 0.55 * tl, lerp(d.waistHW, d.chestHW, 0.65), lerp(d.waistHD, d.chestHD, 0.7), W(['Spine', 0.4], ['Chest', 0.6]), 'ribs', { fb: d.belly * 0.45 + d.breast * 0.25, fbDouble: d.breast > d.belly }),
-      T(hy + 0.72 * tl, d.chestHW, d.chestHD, W(['Chest', 0.35], ['UpperChest', 0.65]), 'chest', { fb: d.breast + d.pecs, fbDouble: true }),
-      T(hy + 0.86 * tl, lerp(d.chestHW, d.shoulderHW, 0.75), d.chestHD * 0.93, W(['UpperChest', 1]), 'armpit', { fb: (d.breast + d.pecs) * 0.35, fbDouble: true, bb: 0.01 * u * def }),
+      // the crest of the pelvis, then in to the waist
+      ...(AN > 0 ? [T(hy + 0.09 * tl, d.hipHW * (1 - 0.02 * AN), d.hipHD * 0.97, W(['Hips', 0.85], ['Spine', 0.15]), 'iliac', { bb: d.butt * 0.6 })] : []),
+      T(hy + 0.2 * tl, lerp(d.hipHW, d.waistHW, 0.55) * (1 - 0.03 * AN), lerp(d.hipHD, d.waistHD, 0.5), W(['Hips', 0.55], ['Spine', 0.45]), 'lowWaist', { bb: d.butt * 0.35, fb: d.belly * 0.75 }),
+      T(hy + 0.38 * tl, d.waistHW * (1 - 0.04 * AN), d.waistHD * (1 - 0.03 * AN), W(['Spine', 1]), 'waist', { fb: d.belly, bb: 0.006 * u * mus }),
+      T(hy + 0.55 * tl, lerp(d.waistHW, d.chestHW, 0.65) * (1 + 0.012 * mus), lerp(d.waistHD, d.chestHD, 0.7), W(['Spine', 0.4], ['Chest', 0.6]), 'ribs', { fb: d.belly * 0.45 + d.breast * 0.25, fbDouble: d.breast > d.belly, bb: 0.008 * u * mus }),
+      T(hy + 0.72 * tl, d.chestHW * (1 + 0.02 * mus), d.chestHD, W(['Chest', 0.35], ['UpperChest', 0.65]), 'chest', { fb: d.breast + d.pecs + 0.016 * u * mus, fbDouble: true, bb: 0.012 * u * mus }),
+      T(hy + 0.86 * tl, lerp(d.chestHW, d.shoulderHW, 0.75) * (1 + 0.012 * mus), d.chestHD * 0.93, W(['UpperChest', 1]), 'armpit', { fb: (d.breast + d.pecs) * 0.35 + 0.01 * u * mus, fbDouble: true, bb: 0.01 * u * def + 0.014 * u * mus }),
       T(d.neckBaseY - 0.03 * tl, d.shoulderHW, d.chestHD * lerp(0.92, 0.8, def), W(['UpperChest', 1]), 'shoulder'),
       T(d.neckBaseY + 0.015 * tl, d.shoulderHW * lerp(0.97, 0.75, def), d.chestHD * lerp(0.9, 0.62, def), W(['UpperChest', 1]), 'shoulderTop'),
-      T(d.neckBaseY + 0.03 * tl, Math.max(d.neckR * 1.25, d.shoulderHW * lerp(0.9, 0, def)), Math.max(d.neckR * 1.15, d.chestHD * lerp(0.8, 0, def)), W(['UpperChest', 1]), 'neckBase'),
+      // the trapezius: a slope from the neck out to the shoulders instead of a flat shelf
+      ...(AN > 0 ? [T(d.neckBaseY + 0.022 * tl, Math.max(d.neckR * 1.6, d.shoulderHW * 0.55), Math.max(d.neckR * 1.3, d.chestHD * 0.5), W(['UpperChest', 1]), 'trapezius')] : []),
+      T(d.neckBaseY + 0.03 * tl + 0.012 * tl * AN, Math.max(d.neckR * 1.25, d.shoulderHW * lerp(0.9, 0, def)), Math.max(d.neckR * 1.15, d.chestHD * lerp(0.8, 0, def)), W(['UpperChest', 1]), 'neckBase'),
     ],
   };
 
@@ -218,13 +225,15 @@ export function buildBody(rc: CharacterRecipe, sk: Skeleton): PartMap {
       rings: [
         L(d.hipY + 0.07 * u, x * 0.82, d.thighR * 0.8, d.thighR * 0.82, W(['Hips', 1]), 'top'),
         L(d.hipY - 0.07 * u, x, d.thighR, d.thighR * 0.98, W([UL, 0.8], ['Hips', 0.2]), 'thighTop'),
-        L(d.hipY - 0.45 * legSpan, x, d.midThighR, d.midThighR * 0.98, W([UL, 1]), 'midThigh'),
+        L(d.hipY - 0.45 * legSpan, x, d.midThighR, d.midThighR * 0.98, W([UL, 1]), 'midThigh', { fb: d.midThighR * 0.12 * mus, bb: d.midThighR * 0.06 * mus }),
+        // the teardrop of the inner quad just above the knee
+        ...(AN > 0 ? [L(d.kneeY + 0.28 * legSpan, x, lerp(d.midThighR, d.kneeR, 0.5) * (1 + 0.05 * mus), lerp(d.midThighR, d.kneeR, 0.5), W([UL, 1]), 'vastus', { fb: d.kneeR * 0.08 * mus })] : []),
         L(d.kneeY + 0.14 * legSpan, x, d.kneeR * 1.06, d.kneeR * 1.04, W([UL, 0.85], [LL, 0.15]), 'aboveKnee'),
         L(d.kneeY, x, d.kneeR, d.kneeR * 1.04, W([UL, 0.5], [LL, 0.5]), 'knee', { fb: d.kneeR * 0.08 * def }),
         L(d.kneeY - 0.12 * shinSpan, x, d.kneeR * 0.98, d.kneeR, W([LL, 0.85], [UL, 0.15]), 'belowKnee'),
-        L(d.kneeY - 0.33 * shinSpan, x, d.calfR * 0.92, d.calfR, W([LL, 1]), 'calf', { bb: d.calfR * 0.22 * def }),
+        L(d.kneeY - (0.33 - 0.05 * AN) * shinSpan, x, d.calfR * 0.92, d.calfR, W([LL, 1]), 'calf', { bb: d.calfR * (0.22 * def + 0.2 * mus) }),
         L(d.kneeY - 0.72 * shinSpan, x, lerp(d.calfR, d.ankleR, 0.7), lerp(d.calfR, d.ankleR, 0.7), W([LL, 1]), 'shin'),
-        L(d.ankleY * 1.5, x, d.ankleR, d.ankleR, W([LL, 0.75], [FT, 0.25]), 'ankle'),
+        L(d.ankleY * 1.5, x, d.ankleR * (1 - 0.08 * AN), d.ankleR * (1 - 0.04 * AN), W([LL, 0.75], [FT, 0.25]), 'ankle'),
         L(d.ankleY * 0.75, x, d.ankleR * 1.02, d.ankleR * 1.05, W([FT, 1]), 'end'),
       ],
     };
@@ -282,13 +291,13 @@ export function buildBody(rc: CharacterRecipe, sk: Skeleton): PartMap {
         // the arm's root tucks into the torso; when the shoulder joint sits further out, reach back in to meet it
         A(at(sh, -Math.max(D.deltR * 1.15, dir[0] !== 0 ? (Math.abs(sh[0]) - d.shoulderHW * 0.8) / Math.abs(dir[0]) : 0)), D.deltR * 0.85, D.deltR * 0.85, W([SH, 1]), 'top'),
         A(sh, D.deltR, D.deltR * 1.04, W([SH, 0.35], [UA, 0.65]), 'shoulder'),
-        A(at(sh, 0.3 * ua), lerp(D.deltR, D.upperArmR, 0.6), lerp(D.deltR, D.upperArmR, 0.5), W([UA, 1]), 'deltoid'),
-        A(at(sh, 0.62 * ua), D.upperArmR, D.upperArmR * 0.97, W([UA, 1]), 'bicep'),
+        A(at(sh, 0.3 * ua), lerp(D.deltR, D.upperArmR, 0.6) * (1 + 0.1 * mus), lerp(D.deltR, D.upperArmR, 0.5) * (1 + 0.1 * mus), W([UA, 1]), 'deltoid'),
+        A(add(at(sh, 0.62 * ua), [0, 0, D.upperArmR * 0.14 * mus]), D.upperArmR * (1 + 0.06 * mus), D.upperArmR * 0.97, W([UA, 1]), 'bicep'),
         A(at(el, -0.12 * ua), D.elbowR * 1.05, D.elbowR * 1.02, W([UA, 0.85], [LA, 0.15]), 'aboveElbow'),
         A(el, D.elbowR, D.elbowR, W([UA, 0.5], [LA, 0.5]), 'elbow'),
-        A(at(el, 0.13 * fa), D.foreArmR * 0.98, D.foreArmR * 0.92, W([LA, 0.85], [UA, 0.15]), 'belowElbow'),
+        A(at(el, 0.13 * fa), D.foreArmR * 0.98 * (1 + 0.12 * mus), D.foreArmR * 0.92 * (1 + 0.08 * mus), W([LA, 0.85], [UA, 0.15]), 'belowElbow'),
         A(at(el, 0.36 * fa), D.foreArmR, D.foreArmR * 0.88, W([LA, 1]), 'forearm'),
-        A(at(wr, -0.12 * fa), D.wristR * 1.08, D.wristR * 0.86, W([LA, 0.9], [HA, 0.1]), 'wristUp'),
+        A(at(wr, -0.12 * fa), D.wristR * 1.08 * (1 - 0.06 * AN), D.wristR * 0.86 * (1 - 0.06 * AN), W([LA, 0.9], [HA, 0.1]), 'wristUp'),
         A(wr, D.wristR, D.wristR * 0.82, W([LA, 0.5], [HA, 0.5]), 'wrist'),
         A(at(wr, 0.12 * d.handLen), D.wristR * 0.95, D.wristR * 0.8, W([HA, 1]), 'end'),
       ],
