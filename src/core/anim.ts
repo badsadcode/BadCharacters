@@ -686,6 +686,143 @@ export function buildClips(sk: Skeleton, opts: ClipOptions = {}): Clip[] {
     },
   };
 
+  // ───────────────────────────────────────────────────── jumping over things
+  /** contact frames: the hips' height and forward offset that put this leg's foot on the floor at footZ */
+  const onFloor = (th: number, kn: number, footZ = 0): [number, number] => {
+    const p = plant(th, kn);
+    return [-p.drop, footZ - p.dz];
+  };
+  /**
+   * standing jump forward (a gap, a low obstacle): crouch with the arms swung back, launch, tuck,
+   * land in a crouch and stand. Ends `travel` further on (like Vault).
+   */
+  /**
+   * the ankles of a jump: point each foot by lp / rp degrees (toes down; negative = toes up). A foot
+   * that is near the floor keeps its toes flat on it (they bend at the ball) and lifts its heel, the
+   * hips rising with it, so a push-off foot rolls up onto its toes instead of digging into the floor.
+   */
+  const restPose = worldPose(sk, { rot: {}, hips: [0, 0, 0] });
+  const groundBones = ['LeftFoot', 'RightFoot', 'LeftToes', 'RightToes'].map((b) => sk.index[b]);
+  const restLow = Math.min(...groundBones.map((i) => restPose.pos[i][1]));
+  const pointFeet = (pose: Pose, lp: number, rp: number): Pose => {
+    const rot = { ...pose.rot };
+    for (const [side, p] of [['Left', lp], ['Right', rp]] as const) rot[`${side}Foot`] = qMul(rot[`${side}Foot`] ?? QI, qx(p * DEG));
+    const w = worldPose(sk, { rot, hips: pose.hips });
+    for (const [side, p] of [['Left', lp], ['Right', rp]] as const) {
+      // how close the foot is to standing on the floor: 1 on it, 0 a hand's width above
+      const h = w.pos[sk.index[`${side}Toes`]][1] - restPose.pos[sk.index[`${side}Toes`]][1];
+      const c = Math.max(0, Math.min(1, 1 - h / (0.12 * legLen)));
+      if (p > 0 && c > 0) rot[`${side}Toes`] = qMul(rot[`${side}Toes`] ?? QI, qx(-p * c * DEG));
+    }
+    const w2 = worldPose(sk, { rot, hips: pose.hips });
+    const low = Math.min(...groundBones.map((i) => w2.pos[i][1]));
+    const lift = Math.max(0, restLow - low);
+    return { ...pose, rot, hips: [pose.hips[0], pose.hips[1] + lift, pose.hips[2]] };
+  };
+  const jfT = 1.45;
+  const jfD = 1.4 * legLen;
+  const jfTimes = [0, 0.3, 0.48, 0.64, 0.86, 1.06, 1.45];
+  const jfF = track(jfTimes, [
+    { lx: 0.25, ly: -1, lz: 0.1, le: 10, lt: 0, lk: 4, rt: 0, rk: 4, sp: 0, hd: 0 },
+    { lx: 0.25, ly: -0.45, lz: -0.85, le: 10, lt: 70, lk: 110, rt: 70, rk: 110, sp: 40, hd: -25 },
+    { lx: 0.2, ly: 0.65, lz: 0.75, le: 10, lt: -4, lk: 10, rt: -4, rk: 10, sp: 14, hd: -6 },
+    { lx: 0.25, ly: 0.15, lz: 1, le: 15, lt: 88, lk: 118, rt: 88, rk: 118, sp: 26, hd: -12 },
+    { lx: 0.25, ly: -0.3, lz: 0.9, le: 20, lt: 75, lk: 115, rt: 75, rk: 115, sp: 36, hd: -20 },
+    { lx: 0.3, ly: -0.7, lz: 0.6, le: 15, lt: 40, lk: 65, rt: 40, rk: 65, sp: 18, hd: -8 },
+    { lx: 0.25, ly: -1, lz: 0.1, le: 10, lt: 0, lk: 4, rt: 0, rk: 4, sp: 0, hd: 0 },
+  ]);
+  // feet on the floor at the start (z = 0) and from the landing on (z = the jump's length)
+  const [jfY1, jfZ1] = onFloor(70, 110, 0);
+  const [jfY2, jfZ2] = onFloor(-4, 10, 0);
+  const [jfY4, jfZ4] = onFloor(75, 115, jfD);
+  const [jfY5, jfZ5] = onFloor(40, 65, jfD);
+  const [, jfZ6] = onFloor(0, 4, jfD);
+  const jfY = [0, jfY1, jfY2 + 0.04 * legLen, 0.34 * legLen, jfY4, jfY5, 0];
+  const jfZ = [0, jfZ1, jfZ2 + 0.05 * legLen, 0.62 * jfD, jfZ4, jfZ5, jfZ6];
+  const jumpForward: Clip = {
+    name: 'JumpForward',
+    duration: jfT,
+    loop: false,
+    travel: [0, 0, jfZ6],
+    info: { length: jfD, clears: 0.45 * legLen },
+    sample: (t) => {
+      const f = jfF(t);
+      let y = keys(jfTimes.map((tt, i) => [tt, jfY[i]] as [number, number]), t);
+      let z = keys(jfTimes.map((tt, i) => [tt, jfZ[i]] as [number, number]), t);
+      // while the feet are down (crouching before, landing after) the hips follow the legs exactly,
+      // so the feet stay on the floor whatever the knees are doing; eased into the flight
+      const g = t <= 0.4 ? 1 : t < 0.48 ? 1 - (t - 0.4) / 0.08 : t < 0.8 ? 0 : t < 0.86 ? (t - 0.8) / 0.06 : 1;
+      if (g > 0) {
+        const [fy, fz] = onFloor(f.lt, f.lk, t < 0.6 ? 0 : jfD);
+        y = y + (fy - y) * g;
+        z = z + (fz - z) * g;
+      }
+      // toes press down through the take-off, point in the air, flatten to land
+      const pt = keys([[0, 0], [0.3, 0], [0.46, 40], [0.56, 30], [0.7, 12], [0.82, -6], [0.88, 0], [jfT, 0]], t);
+      return pointFeet(framePose(f, y, z), pt, pt);
+    },
+  };
+
+  /**
+   * a running jump: one-leg take-off, a split stride in the air, land on the other foot and run on.
+   * Stays in place like Run (the game keeps the speed), starting and ending in Run's stride.
+   * `hurdle`: higher, the lead leg straight out and the trailing leg swung out to the side, to clear
+   * something knee- to waist-high.
+   */
+  const airJump = (name: string, T: number, hurdle: boolean): Clip => {
+    // timeline: take-off (left foot pushes), air, landing (right foot), back into the stride
+    const times = [0, 0.14, 0.3, 0.5, 0.66, 0.78, T];
+    const lift = hurdle ? 0.34 : 0.22;
+    // [left thigh, left knee, right thigh, right knee, spine lean]
+    const legsK: [number, number, number, number, number][] = hurdle
+      ? [[-15, 25, 35, 80, 10], [-25, 12, 80, 40, 22], [-30, 95, 95, 8, 30], [-15, 100, 80, 8, 26], [5, 100, 40, 35, 14], [20, 95, 25, 50, 10], [-15, 25, 35, 80, 10]]
+      : [[-15, 25, 35, 80, 10], [-25, 10, 65, 60, 16], [-35, 55, 72, 25, 14], [-25, 75, 55, 15, 12], [5, 90, 35, 40, 10], [20, 85, 20, 45, 8], [-15, 25, 35, 80, 10]];
+    // hips: on the floor when a foot is down, up in the air between
+    const yK = legsK.map(([lt, lk, rt, rk], i) => (i === 0 || i === 6 ? onFloor(lt, lk)[0] : i === 1 ? onFloor(lt, lk)[0] + 0.03 * legLen : i === 4 ? onFloor(rt, rk)[0] : i === 5 ? onFloor(rt, rk)[0] * 0.6 : lift * legLen * (i === 2 ? 0.9 : 0.75)));
+    const k = (i: number, t: number) => keys(times.map((tt, j) => [tt, legsK[j][i]] as [number, number]), t);
+    return {
+      name,
+      duration: T,
+      loop: false,
+      info: { inPlace: 'like Run: the game keeps the forward speed', clears: (hurdle ? 0.8 : 0.45) * legLen, airTime: times[4] - times[1] },
+      sample: (t) => {
+        const tt = (t / T) * times[6];
+        const rot: Record<string, Quat> = {};
+        const lt = k(0, tt);
+        const lk = k(1, tt);
+        const rt = k(2, tt);
+        const rk = k(3, tt);
+        setLegs(rot, flatLeg(lt, lk), flatLeg(rt, rk));
+        if (hurdle) {
+          // the trailing leg swings out to the side, knee bent, to clear the bar
+          const out = keys([[0, 0], [0.14, 0.2], [0.3, 1], [0.5, 1], [0.66, 0.3], [0.78, 0], [T, 0]], tt);
+          rot.LeftUpperLeg = qMul(qz(40 * out * DEG), rot.LeftUpperLeg ?? QI);
+        }
+        // arms opposite the legs: the arm on the side of the back leg comes forward
+        const swing = keys(times.map((ti, j) => [ti, (legsK[j][2] - legsK[j][0]) / 90] as [number, number]), tt);
+        setArms(rot, armTo(1, [0.3, -0.35 + 0.5 * pos(swing), 0.15 + 0.85 * swing], 50), armTo(-1, [-0.3, -0.35 - 0.2 * swing, 0.1 - 0.8 * swing], 40));
+        if (hurdle) {
+          // reach toward the lead foot over the bar
+          const r = keys([[0, 0], [0.2, 0.6], [0.32, 1], [0.5, 1], [0.66, 0.2], [T, 0]], tt);
+          rot.LeftUpperArm = qMul(qx(-30 * r * DEG), rot.LeftUpperArm ?? QI);
+        }
+        const lean = k(4, tt);
+        rot.Spine = qx(lean * 0.6 * DEG);
+        rot.Chest = qx(lean * 0.4 * DEG);
+        rot.Head = qx(-lean * 0.7 * DEG);
+        rot.Hips = qy(6 * (pos(swing) - pos(-swing)) * DEG);
+        const y = keys(times.map((ti, j) => [ti, yK[j]] as [number, number]), tt);
+        // ankles: the take-off (left) foot rolls onto its toes and stays pointed behind; the lead
+        // (right) foot flexes up as the knee drives, reaches heel-first and lands flat
+        const lp = keys([[0, 0], [0.14, 40], [0.3, 45], [0.5, 30], [0.66, 15], [0.78, 5], [T, 0]], tt);
+        const rp = keys([[0, 0], [0.14, -10], [0.3, -12], [0.5, -15], [0.62, -5], [0.66, 0], [0.78, 0], [T, 0]], tt);
+        return pointFeet({ rot, hips: [0, y, 0] }, lp, rp);
+      },
+    };
+  };
+  const jumpRunning = airJump('JumpRunning', 0.9, false);
+  const jumpHurdle = airJump('JumpHurdle', 1.0, true);
+
   /** treading water upright; the hips stay put, so put the water line at the chest */
   const floatT = 2.4;
   const float: Clip = {
@@ -754,7 +891,7 @@ export function buildClips(sk: Skeleton, opts: ClipOptions = {}): Clip[] {
     },
   };
 
-  const extra = [crouch, crouchWalk, climbUp, climbDown, climbLeft, climbRight, ladderUp, ladderDown, swim, craft, bowShoot, crossbowShoot, rifleAim, rifleReady, zombieWalk, sprint, vault, climbOver, slide, float, dive, swimUnderwater, rockUp, rockDown, rockLeft, rockRight, ...moodClips({ sk, arm, leg, setArms, setLegs, hang, legLen, thighLen, shinLen, walkT, chunky })];
+  const extra = [crouch, crouchWalk, climbUp, climbDown, climbLeft, climbRight, ladderUp, ladderDown, swim, craft, bowShoot, crossbowShoot, rifleAim, rifleReady, zombieWalk, sprint, vault, climbOver, jumpForward, jumpRunning, jumpHurdle, slide, float, dive, swimUnderwater, rockUp, rockDown, rockLeft, rockRight, ...moodClips({ sk, arm, leg, setArms, setLegs, hang, legLen, thighLen, shinLen, walkT, chunky })];
 
   const tpose: Clip = {
     name: 'RestPose',

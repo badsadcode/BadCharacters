@@ -33,7 +33,7 @@ Root
   a bone's local rotation *is* its rotation away from the rest pose, expressed in world axes.
 - `Root` stays at the origin and is never animated. Use it for root motion if you add your own.
 - `Hips` carries the only translation channel (bob, crouch, jump height). Clips are in place, except
-  the traversal clips (`Vault`, `ClimbOver`, `Dive`), whose hips travel; each one's `extras.travel`
+  the traversal clips (`Vault`, `ClimbOver`, `JumpForward`, `Dive`), whose hips travel; each one's `extras.travel`
   says where the hips end up (metres, +Z forward), so move your character controller by that much
   when the clip ends (or use root motion from `Hips`).
 
@@ -149,6 +149,9 @@ no shape keys and are never split into separate clothes.
 | `Sprint` | ✅ | flat-out run, stronger lean and arm drive |
 | `Vault` | ❌ | two-handed vault over a waist-high obstacle (0.85 × hip height); `extras.travel` ≈ 1.5 × hip height forward |
 | `ClimbOver` | ❌ | grab, pull up, kneel on top, drop down the far side of a wall ≈ 1.4 × hip height; `extras.travel` ≈ 1.35 × hip height |
+| `JumpForward` | ❌ | standing long jump: crouch and arm swing, take off, tuck, land in a crouch and stand; `extras.travel` ≈ 1.35 m forward (scales with the legs); `extras.props.clears` = the obstacle height (m) it gets over |
+| `JumpRunning` | ❌ | running jump over a gap or a low obstacle, one leg leading: take-off, flight, landing, back into the run. In place, like `Run` (the game keeps the speed) |
+| `JumpHurdle` | ❌ | running hurdle jump: lead leg straight over, trail leg swung out to the side. In place, like `Run`; clears ≈ 0.8 × leg length (`extras.props.clears`) |
 | `Slide` | ❌ | running slide: drop in, lead leg out, trailing hand down, get up. In place (the game drives the speed) |
 | `Float` | ✅ | treading water upright; water line around the chest |
 | `Dive` | ❌ | dive from an edge into water, head first; `extras.travel` goes forward and down |

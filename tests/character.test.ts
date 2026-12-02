@@ -140,7 +140,7 @@ describe('animation', () => {
     expect(clips.map((c) => c.name)).toEqual([
       'Idle', 'Walk', 'Run', 'Jump', 'Wave', 'Punch', 'Crouch', 'CrouchWalk', 'ClimbUp', 'ClimbDown', 'ClimbLeft', 'ClimbRight',
       'LadderUp', 'LadderDown', 'Swim', 'Craft', 'BowShoot', 'CrossbowShoot', 'RifleAim', 'RifleReady', 'ZombieWalk',
-      'Sprint', 'Vault', 'ClimbOver', 'Slide', 'Float', 'Dive', 'SwimUnderwater', 'RockClimbUp', 'RockClimbDown', 'RockClimbLeft', 'RockClimbRight',
+      'Sprint', 'Vault', 'ClimbOver', 'JumpForward', 'JumpRunning', 'JumpHurdle', 'Slide', 'Float', 'Dive', 'SwimUnderwater', 'RockClimbUp', 'RockClimbDown', 'RockClimbLeft', 'RockClimbRight',
       'WalkOld', 'WalkTired', 'WalkInjured', 'WalkSneak', 'WalkDrunk', 'WalkConfident', 'WalkHeavy', 'WalkScared', 'WalkHappy', 'WalkSad',
       'IdleOld', 'IdleTired', 'IdleNervous', 'IdleConfident', 'IdleDrunk', 'IdleSad',
       'Crawl', 'CrawlProne', 'ProneIdle', 'CarryBagIdle', 'CarryBagWalk', 'CarryDuffleIdle', 'CarryDuffleWalk', 'CarryBoxIdle', 'CarryBoxWalk', 'OpenDoor', 'CloseDoor',
@@ -200,6 +200,33 @@ describe('animation', () => {
     const c = clip('Vault');
     const wp = worldPose(sk, c.sample(0.52));
     for (const s of ['Left', 'Right']) expect(wp.pos[sk.index[`${s}Foot`]][1]).toBeGreaterThan(0.8 * sk.dims.hipY);
+  });
+  it('the jumps over things keep the feet on the floor at take-off and landing, and clear what they say', () => {
+    const lowFoot = (t: number, c: ReturnType<typeof clip>) => {
+      const wp = worldPose(sk, c.sample(t));
+      return Math.min(...['LeftFoot', 'RightFoot', 'LeftToes', 'RightToes'].map((b) => wp.pos[sk.index[b]][1]));
+    };
+    for (const n of ['JumpForward', 'JumpRunning', 'JumpHurdle']) {
+      const c = clip(n);
+      expect(c.loop, n).toBe(false);
+      let top = -1;
+      for (let i = 0; i <= 60; i++) {
+        const y = lowFoot((i / 60) * c.duration, c);
+        expect(y, `${n} at ${i}/60`).toBeGreaterThan(-0.01);
+        top = Math.max(top, y);
+      }
+      // both ends stand on the floor
+      expect(lowFoot(0, c), n).toBeLessThan(0.04);
+      expect(lowFoot(c.duration, c), n).toBeLessThan(0.04);
+      // in the air, both feet get at least as high as the obstacle it says it clears
+      expect(top, n).toBeGreaterThanOrEqual((c.info as { clears: number }).clears);
+    }
+    // the standing jump travels and lands there; the running ones are in place, like Run
+    const jf = clip('JumpForward');
+    expect(jf.travel![2]).toBeGreaterThan(sk.dims.hipY);
+    const end = worldPose(sk, jf.sample(jf.duration));
+    expect(Math.min(end.pos[sk.index.LeftFoot][2], end.pos[sk.index.RightFoot][2])).toBeCloseTo(jf.travel![2], 1);
+    for (const n of ['JumpRunning', 'JumpHurdle']) expect(clip(n).travel, n).toBeUndefined();
   });
   it('a punch goes forward, not sideways', () => {
     const wp = worldPose(sk, clip('Punch').sample(0.35));
