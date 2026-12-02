@@ -152,6 +152,8 @@ no shape keys and are never split into separate clothes.
 | `JumpForward` | ❌ | standing long jump: crouch and arm swing, take off, tuck, land in a crouch and stand; `extras.travel` ≈ 1.35 m forward (scales with the legs); `extras.props.clears` = the obstacle height (m) it gets over |
 | `JumpRunning` | ❌ | running jump over a gap or a low obstacle, one leg leading: take-off, flight, landing, back into the run. In place, like `Run` (the game keeps the speed) |
 | `JumpHurdle` | ❌ | running hurdle jump: lead leg straight over, trail leg swung out to the side. In place, like `Run`; clears ≈ 0.8 × leg length (`extras.props.clears`) |
+| `JumpNatural` | ❌ | **natural set**: a jump straight up with the legs out of step (one heel lifts first, one foot lands first), ballistic flight, a landing that soaks up the fall, and a small settle step. In place |
+| `JumpForwardNatural` | ❌ | **natural set**: standing long jump: pre-swing, swing back, drive; legs swing forward in the air, heel-first landing, the back foot steps up to stand; `extras.travel` ≈ 1.35 × leg length |
 | `Slide` | ❌ | running slide: drop in, lead leg out, trailing hand down, get up. In place (the game drives the speed) |
 | `Float` | ✅ | treading water upright; water line around the chest |
 | `Dive` | ❌ | dive from an edge into water, head first; `extras.travel` goes forward and down |
@@ -375,3 +377,22 @@ chair, table, door, wheel or saddle without guessing:
 | `ClimbOutOfWater` | `deckAbove` (deck top above the start origin), `edgeAhead` (deck edge, +Z) |
 | `CarryLantern*` | `lanternDrop`, `hand`, `hangs`: hang the lantern under `Socket_LeftHand_Tool` |
 | `Death*` | `endsLying` (front / back / side), `bodyThickness`: hand over to a ragdoll at the end, or leave the body |
+
+## The natural set
+
+Clips whose names end in `Natural` are newer, more lifelike versions of existing clips. The
+originals stay exactly as they were, so pick whichever suits the game. They are built differently
+(`src/core/natural.ts`):
+
+- **Flowing keys.** Motion passes through its keyframes on a monotone cubic spline instead of
+  easing to a stop at each one (which is what makes keyed motion look robotic), and never
+  overshoots, so a foot keyed on the floor stays on it.
+- **Each foot on its own timeline.** Where it is, how it is pitched, when it leaves the floor and
+  when it lands. The legs are then solved with IK, so the two legs move at their own pace, a
+  planted foot never slides or sinks, and a foot rolls over its ball (push-off) or its heel
+  (heel strike) like a real one.
+- **Physics where it shows.** Flight follows a real ballistic arc for its air time, and landings
+  absorb over the distance the landing speed needs.
+- **Small asymmetries.** The hips, spine, head and each arm have their own timelines, slightly
+  out of step.
+
