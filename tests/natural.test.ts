@@ -4,7 +4,9 @@ import { spline } from '../src/core/natural';
 import { buildSkeleton } from '../src/core/skeleton';
 import { randomRecipe, type StyleId } from '../src/core/recipe';
 
-const NATURAL = ['JumpNatural', 'JumpForwardNatural'];
+const NATURAL = ['JumpNatural', 'JumpForwardNatural', 'LandNatural'];
+const LOOPS = ['IdleNatural', 'WalkNatural', 'RunNatural'];
+const JUMPS = ['JumpNatural', 'JumpForwardNatural'];
 
 describe('the natural set', () => {
   it('the spline flows through its keys without overshooting them', () => {
@@ -43,15 +45,70 @@ describe('the natural set', () => {
           expect(Math.abs(end.pos[i][1] - rest.pos[i][1]), `${n} ${b} height at the end`).toBeLessThan(0.01);
           expect(Math.abs(end.pos[i][2] - rest.pos[i][2] - tz), `${n} ${b} at the end`).toBeLessThan(0.01);
         }
-        expect(Math.abs(low(0)), n).toBeLessThan(0.01);
+        if (n !== 'LandNatural') expect(Math.abs(low(0)), n).toBeLessThan(0.01);
+      }
+      for (const n of LOOPS) {
+        const c = clips.find((x) => x.name === n) as Clip;
+        expect(c.loop, n).toBe(true);
+        let ground = 1;
+        for (let i = 0; i <= 120; i++) {
+          const w = worldPose(sk, c.sample((i / 120) * c.duration));
+          const y = Math.min(...feet.map((k) => w.pos[k][1])) - restLow;
+          expect(y, `${n} at ${i}/120`).toBeGreaterThan(-0.01);
+          ground = Math.min(ground, y);
+        }
+        // something is always on (or right at) the floor in a walk and an idle
+        if (n !== 'RunNatural') expect(ground, n).toBeLessThan(0.01);
       }
     });
+
+  it('the natural loops join up seamlessly', () => {
+    const sk = buildSkeleton(randomRecipe(5, 'realistic', 'casual', 'human'));
+    const clips = buildClips(sk);
+    for (const n of LOOPS) {
+      const c = clips.find((x) => x.name === n) as Clip;
+      const a = worldPose(sk, c.sample(0));
+      const b = worldPose(sk, c.sample(c.duration));
+      for (let i = 0; i < a.pos.length; i++) {
+        const d = Math.hypot(a.pos[i][0] - b.pos[i][0], a.pos[i][1] - b.pos[i][1], a.pos[i][2] - b.pos[i][2]);
+        expect(d, `${n} bone ${i}`).toBeLessThan(0.004);
+      }
+    }
+  });
+
+  it('walking and running feet don\'t skate: a planted foot moves back at exactly the ground speed', () => {
+    const sk = buildSkeleton(randomRecipe(5, 'realistic', 'casual', 'human'));
+    const clips = buildClips(sk);
+    const rest = worldPose(sk, { rot: {}, hips: [0, 0, 0] });
+    for (const n of ['WalkNatural', 'RunNatural']) {
+      const c = clips.find((x) => x.name === n) as Clip;
+      const speed = (c.info as { speed: number }).speed;
+      expect(speed, n).toBeGreaterThan(n === 'RunNatural' ? 2 : 0.7);
+      let checked = 0;
+      const dt = 0.01;
+      for (let i = 0; i < 100; i++) {
+        const t = (i / 100) * (c.duration - dt);
+        const a = worldPose(sk, c.sample(t));
+        const b = worldPose(sk, c.sample(t + dt));
+        for (const s of ['Left', 'Right']) {
+          const k = sk.index[`${s}Toes`];
+          const k2 = sk.index[`${s}Foot`];
+          // flat on the floor (toes and ankle both down): the foot must slide back at the speed
+          const flat = a.pos[k][1] - rest.pos[k][1] < 0.003 && a.pos[k2][1] - rest.pos[k2][1] < 0.003 && b.pos[k2][1] - rest.pos[k2][1] < 0.003;
+          if (!flat) continue;
+          expect((a.pos[k2][2] - b.pos[k2][2]) / dt, `${n} ${s} at ${t.toFixed(2)}`).toBeCloseTo(speed, 0);
+          checked++;
+        }
+      }
+      expect(checked, n).toBeGreaterThan(2);
+    }
+  });
 
   it('the legs work out of step: one foot leaves the floor and lands before the other', () => {
     const sk = buildSkeleton(randomRecipe(5, 'realistic', 'casual', 'human'));
     const clips = buildClips(sk);
     const rest = worldPose(sk, { rot: {}, hips: [0, 0, 0] });
-    for (const n of NATURAL) {
+    for (const n of JUMPS) {
       const c = clips.find((x) => x.name === n) as Clip;
       const off: Record<string, number> = {};
       const on: Record<string, number> = {};
@@ -72,7 +129,7 @@ describe('the natural set', () => {
   it('feet don\'t slide while they are planted in the crouch', () => {
     const sk = buildSkeleton(randomRecipe(5, 'realistic', 'casual', 'human'));
     const clips = buildClips(sk);
-    for (const n of NATURAL) {
+    for (const n of JUMPS) {
       const c = clips.find((x) => x.name === n) as Clip;
       const at = (t: number, b: string) => worldPose(sk, c.sample(t)).pos[sk.index[b]];
       for (const b of ['LeftToes', 'RightToes']) {

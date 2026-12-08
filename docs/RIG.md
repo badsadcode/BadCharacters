@@ -154,6 +154,10 @@ no shape keys and are never split into separate clothes.
 | `JumpHurdle` | ❌ | running hurdle jump: lead leg straight over, trail leg swung out to the side. In place, like `Run`; clears ≈ 0.8 × leg length (`extras.props.clears`) |
 | `JumpNatural` | ❌ | **natural set**: a jump straight up with the legs out of step (one heel lifts first, one foot lands first), ballistic flight, a landing that soaks up the fall, and a small settle step. In place |
 | `JumpForwardNatural` | ❌ | **natural set**: standing long jump: pre-swing, swing back, drive; legs swing forward in the air, heel-first landing, the back foot steps up to stand; `extras.travel` ≈ 1.35 × leg length |
+| `IdleNatural` | ✅ | **natural set**: weight on one leg then the other (the hip drops and the knee relaxes on the free side), breathing, small looks around, arms hanging and swaying a beat behind. 8 s loop |
+| `WalkNatural` | ✅ | **natural set**: heel strike, roll, toe-off; the hips rise over the standing leg and dip between steps (from the legs themselves), the pelvis drops and turns with the stride, arms swing a little late. In place; `extras.props.speed` = the ground speed it's made for (m/s) |
+| `RunNatural` | ✅ | **natural set**: a real flight phase, the foot landing under the body, the heel kicking up behind, knees taking the weight. In place; `extras.props.speed` (m/s) |
+| `LandNatural` | ❌ | **natural set**: landing from a drop of about a metre: feet first (right, then left), a deep absorb, arms out for balance, small steps back under the hips. Starts in the air; `extras.props.touchdown` = when the first foot lands (s) |
 | `Slide` | ❌ | running slide: drop in, lead leg out, trailing hand down, get up. In place (the game drives the speed) |
 | `Float` | ✅ | treading water upright; water line around the chest |
 | `Dive` | ❌ | dive from an edge into water, head first; `extras.travel` goes forward and down |
@@ -393,6 +397,12 @@ originals stay exactly as they were, so pick whichever suits the game. They are 
   (heel strike) like a real one.
 - **Physics where it shows.** Flight follows a real ballistic arc for its air time, and landings
   absorb over the distance the landing speed needs.
+- **Hips that ride on the legs.** In walks, runs and idles the hips find their own height from
+  where the planted feet are, so the body rises over the standing leg and dips between steps
+  the way legs really move it, instead of bobbing on a sine wave.
+- **Feet that don't skate.** In the in-place walk and run, a planted foot slides back at exactly
+  the clip's ground speed (`extras.props.speed`); move the character at that speed and the feet
+  stay still on the ground.
 - **Small asymmetries.** The hips, spine, head and each arm have their own timelines, slightly
   out of step.
 

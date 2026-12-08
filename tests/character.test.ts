@@ -140,7 +140,7 @@ describe('animation', () => {
     expect(clips.map((c) => c.name)).toEqual([
       'Idle', 'Walk', 'Run', 'Jump', 'Wave', 'Punch', 'Crouch', 'CrouchWalk', 'ClimbUp', 'ClimbDown', 'ClimbLeft', 'ClimbRight',
       'LadderUp', 'LadderDown', 'Swim', 'Craft', 'BowShoot', 'CrossbowShoot', 'RifleAim', 'RifleReady', 'ZombieWalk',
-      'Sprint', 'Vault', 'ClimbOver', 'JumpForward', 'JumpRunning', 'JumpHurdle', 'JumpNatural', 'JumpForwardNatural', 'Slide', 'Float', 'Dive', 'SwimUnderwater', 'RockClimbUp', 'RockClimbDown', 'RockClimbLeft', 'RockClimbRight',
+      'Sprint', 'Vault', 'ClimbOver', 'JumpForward', 'JumpRunning', 'JumpHurdle', 'JumpNatural', 'JumpForwardNatural', 'IdleNatural', 'WalkNatural', 'RunNatural', 'LandNatural', 'Slide', 'Float', 'Dive', 'SwimUnderwater', 'RockClimbUp', 'RockClimbDown', 'RockClimbLeft', 'RockClimbRight',
       'WalkOld', 'WalkTired', 'WalkInjured', 'WalkSneak', 'WalkDrunk', 'WalkConfident', 'WalkHeavy', 'WalkScared', 'WalkHappy', 'WalkSad',
       'IdleOld', 'IdleTired', 'IdleNervous', 'IdleConfident', 'IdleDrunk', 'IdleSad',
       'Crawl', 'CrawlProne', 'ProneIdle', 'CarryBagIdle', 'CarryBagWalk', 'CarryDuffleIdle', 'CarryDuffleWalk', 'CarryBoxIdle', 'CarryBoxWalk', 'OpenDoor', 'CloseDoor',
