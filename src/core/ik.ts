@@ -82,7 +82,7 @@ export function plantFeet(sk: Skeleton, clip: Clip): Clip {
  * the feet on purpose (walks, runs, kicks, climbs, falls) are left exactly as they are.
  */
 /** clips whose feet move, swing or leave the ground on purpose, however little */
-const MOVING_FEET = /^(SurrenderKneel$|Fight|Prone|Death|Hit|GetUp|Ledge|Fall|DropDown|Turn|Corpse|Crawl|Swim|Float|Dive|Ride|Climb|RockClimb|Ladder|Vault|Slide|Jump|Punch|Kick|Sword|Staff|Sleep|Walk|Run|Sprint|Strafe|CrouchWalk|CrouchStrafe|Zombie|EnterCar|ExitCar|WallHug(Front|Back)(Left|Right)|Rifle(ReadyWalk|Run|Sprint|Crawl|CrouchWalk)|Pistol(ReadyWalk|Run|Sprint|CrouchWalk)|CarryBagWalk|CarryDuffleWalk|CarryBoxWalk|CarryLanternWalk|HandsInPocketsWalk|PushCart)/;
+const MOVING_FEET = /^(SurrenderKneel$|Fight|Soccer|GK|Prone|Death|Hit|GetUp|Ledge|Fall|DropDown|Turn|Corpse|Crawl|Swim|Float|Dive|Ride|Climb|RockClimb|Ladder|Vault|Slide|Jump|Punch|Kick|Sword|Staff|Sleep|Walk|Run|Sprint|Strafe|CrouchWalk|CrouchStrafe|Zombie|EnterCar|ExitCar|WallHug(Front|Back)(Left|Right)|Rifle(ReadyWalk|Run|Sprint|Crawl|CrouchWalk)|Pistol(ReadyWalk|Run|Sprint|CrouchWalk)|CarryBagWalk|CarryDuffleWalk|CarryBoxWalk|CarryLanternWalk|HandsInPocketsWalk|PushCart)/;
 
 export function plantStationaryFeet(sk: Skeleton, clips: Clip[]): Clip[] {
   const slack = 0.1 * sk.dims.H;

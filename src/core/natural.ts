@@ -495,47 +495,25 @@ export function gaitFoot(g: GaitFoot): FootKeys {
 /** a smooth periodic wave: amplitude a, peak at phase p0 (cycles), for a cycle of `period` seconds */
 const wave = (period: number, a: number, p0: number, harmonic = 1) => (t: number) => a * Math.cos(2 * Math.PI * harmonic * (t / period - p0));
 
+/** a walk-or-run gait (in place, like Run) */
+export interface GaitOpts {
+  P: number;
+  stance: number;
+  travel: number;
+  strike: number;
+  lift: number;
+  liftPeak: number;
+  bend: number;
+  run: boolean;
+}
+
 /**
- * The natural everyday set: an idle with the weight on one leg, a walk and a run whose hips ride on
- * the legs, and a landing from a drop.
+ * walking and running: one gait builder, different numbers. `tweak` may change the body and feet
+ * before the clip is built (a dribble's touches, a jog's posture).
  */
-export function naturalMoves(ctx: NaturalCtx): Clip[] {
+export function gaitClip(ctx: NaturalCtx, name: string, o: GaitOpts, tweak?: (body: BodyKeys, feet: { L: FootKeys; R: FootKeys }) => void, extra: Partial<Clip> = {}): Clip {
   const L = ctx.legLen;
-
-  // ── IdleNatural: weight on one leg, then the other; breathing, small looks, arms hanging loose
-  const idle = (): Clip => {
-    const T = 8;
-    const breath = (t: number) => Math.sin((2 * Math.PI * t) / 4); // 4 s breaths, two per loop
-    const shift: Keys = [[0, -1], [2.8, -1], [3.9, 1], [6.8, 1], [7.7, -1], [T, -1]]; // −1 right leg, +1 left
-    const sh = periodic(shift, T);
-    const body: BodyKeys = {
-      hx: (t) => 0.028 * L * sh(t) + 0.002 * L * Math.sin((2 * Math.PI * t) / (8 / 3)),
-      hz: (t) => 0.006 * L * Math.sin((2 * Math.PI * t) / 8),
-      // the hip over the standing leg rises, the other side drops (its knee relaxes)
-      hRoll: (t) => 3.5 * sh(t),
-      hYaw: (t) => -3 * sh(t) + 0.8 * Math.sin((2 * Math.PI * t) / 4),
-      hPitch: () => 2,
-      spine: (t) => 1 + 0.6 * breath(t),
-      chest: (t) => -1 - 1.2 * breath(t),
-      spineRoll: (t) => -2.6 * sh(t),
-      spineYaw: (t) => 2 * sh(t),
-      head: (t) => -2 + 1.5 * Math.sin((2 * Math.PI * t) / 8) - 0.5 * breath(t),
-      headYaw: [[0, 0], [1.2, 0], [1.8, 14], [3.0, 12], [3.6, -2], [5.2, -4], [5.8, -16], [6.6, -14], [7.3, 0], [T, 0]],
-      headRoll: (t) => 1.5 * sh(t),
-      autoHips: { bend: () => 0.004 * L },
-      arms: {
-        // hanging, swaying a beat behind the hips
-        L: { x: (t) => 0.2 - 0.03 * sh(t - 0.4), y: () => -0.98, z: (t) => 0.04 + 0.02 * Math.sin((2 * Math.PI * (t - 0.5)) / 8), elbow: (t) => 12 + 2 * breath(t) },
-        R: { x: (t) => 0.22 + 0.03 * sh(t - 0.5), y: () => -0.98, z: (t) => 0.03 + 0.02 * Math.sin((2 * Math.PI * (t - 0.7)) / 8), elbow: (t) => 16 + 2 * breath(t) },
-      },
-    };
-    const still = (x: number, z: number, pitch = 0): FootKeys => ({ x: () => x, z: () => z, pitch: () => pitch, tuck: () => 0, plant: () => 1 });
-    // a relaxed stance: left foot a little forward, right a little wider
-    return footClip(ctx, 'IdleNatural', T, body, { L: still(0.005, 0.025 * L), R: still(0.02, -0.015 * L) }, { loop: true, info: { natural: 'yes' } });
-  };
-
-  // ── walking and running: one gait builder, two sets of numbers
-  const gait = (name: string, o: { P: number; stance: number; travel: number; strike: number; lift: number; liftPeak: number; bend: number; run: boolean }): Clip => {
+  {
     const { P } = o;
     // the right leg is a hair shorter in stride and a touch late: nobody is perfectly even
     const foot = (offset: number, k: number, x: number): FootKeys =>
@@ -589,12 +567,54 @@ export function naturalMoves(ctx: NaturalCtx): Clip[] {
         },
       },
     };
-    return footClip(ctx, name, P, body, feet, { loop: true, info: { natural: 'yes', inPlace: 'like Run: the game moves the character', speed: o.travel / P } });
+    tweak?.(body, feet);
+    return footClip(ctx, name, P, body, feet, { loop: true, info: { natural: 'yes', inPlace: 'like Run: the game moves the character', speed: o.travel / P }, ...extra });
+  }
+}
+
+/**
+ * The natural everyday set: an idle with the weight on one leg, a walk and a run whose hips ride on
+ * the legs, and a landing from a drop.
+ */
+export function naturalMoves(ctx: NaturalCtx): Clip[] {
+  const L = ctx.legLen;
+
+  // ── IdleNatural: weight on one leg, then the other; breathing, small looks, arms hanging loose
+  const idle = (): Clip => {
+    const T = 8;
+    const breath = (t: number) => Math.sin((2 * Math.PI * t) / 4); // 4 s breaths, two per loop
+    const shift: Keys = [[0, -1], [2.8, -1], [3.9, 1], [6.8, 1], [7.7, -1], [T, -1]]; // −1 right leg, +1 left
+    const sh = periodic(shift, T);
+    const body: BodyKeys = {
+      hx: (t) => 0.028 * L * sh(t) + 0.002 * L * Math.sin((2 * Math.PI * t) / (8 / 3)),
+      hz: (t) => 0.006 * L * Math.sin((2 * Math.PI * t) / 8),
+      // the hip over the standing leg rises, the other side drops (its knee relaxes)
+      hRoll: (t) => 3.5 * sh(t),
+      hYaw: (t) => -3 * sh(t) + 0.8 * Math.sin((2 * Math.PI * t) / 4),
+      hPitch: () => 2,
+      spine: (t) => 1 + 0.6 * breath(t),
+      chest: (t) => -1 - 1.2 * breath(t),
+      spineRoll: (t) => -2.6 * sh(t),
+      spineYaw: (t) => 2 * sh(t),
+      head: (t) => -2 + 1.5 * Math.sin((2 * Math.PI * t) / 8) - 0.5 * breath(t),
+      headYaw: [[0, 0], [1.2, 0], [1.8, 14], [3.0, 12], [3.6, -2], [5.2, -4], [5.8, -16], [6.6, -14], [7.3, 0], [T, 0]],
+      headRoll: (t) => 1.5 * sh(t),
+      autoHips: { bend: () => 0.004 * L },
+      arms: {
+        // hanging, swaying a beat behind the hips
+        L: { x: (t) => 0.2 - 0.03 * sh(t - 0.4), y: () => -0.98, z: (t) => 0.04 + 0.02 * Math.sin((2 * Math.PI * (t - 0.5)) / 8), elbow: (t) => 12 + 2 * breath(t) },
+        R: { x: (t) => 0.22 + 0.03 * sh(t - 0.5), y: () => -0.98, z: (t) => 0.03 + 0.02 * Math.sin((2 * Math.PI * (t - 0.7)) / 8), elbow: (t) => 16 + 2 * breath(t) },
+      },
+    };
+    const still = (x: number, z: number, pitch = 0): FootKeys => ({ x: () => x, z: () => z, pitch: () => pitch, tuck: () => 0, plant: () => 1 });
+    // a relaxed stance: left foot a little forward, right a little wider
+    return footClip(ctx, 'IdleNatural', T, body, { L: still(0.005, 0.025 * L), R: still(0.02, -0.015 * L) }, { loop: true, info: { natural: 'yes' } });
   };
+
   // walk: ~1.1 m/s for a 0.9 m leg, 1.1 s cycle, feet ±0.4 leg lengths around the hips
-  const walk = gait('WalkNatural', { P: 1.1, stance: 0.62, travel: 1.3 * L, strike: 0.4 * L, lift: 0.07 * L, liftPeak: 0.4, bend: 0.012, run: false });
+  const walk = gaitClip(ctx, 'WalkNatural', { P: 1.1, stance: 0.62, travel: 1.3 * L, strike: 0.4 * L, lift: 0.07 * L, liftPeak: 0.4, bend: 0.012, run: false });
   // run: ~3.2 m/s, 0.72 s cycle, the foot lands just ahead and leaves far behind, heel kicks up
-  const run = gait('RunNatural', { P: 0.72, stance: 0.33, travel: 2.3 * L, strike: 0.27 * L, lift: 0.34 * L, liftPeak: 0.42, bend: 0.05, run: true });
+  const run = gaitClip(ctx, 'RunNatural', { P: 0.72, stance: 0.33, travel: 2.3 * L, strike: 0.27 * L, lift: 0.34 * L, liftPeak: 0.42, bend: 0.05, run: true });
 
   // ── LandNatural: dropping from about a metre: feet first, one before the other, a deep
   // absorb, a hand-out balance, then small steps back under the hips

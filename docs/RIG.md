@@ -413,3 +413,38 @@ originals stay exactly as they were, so pick whichever suits the game. They are 
 - **Small asymmetries.** The hips, spine, head and each arm have their own timelines, slightly
   out of step.
 
+## The soccer set
+
+Right-footed, facing +Z, in the **Sports** category, built on the natural toolkit (IK feet that don't
+skate or sink, hips riding on the legs). Clips that touch the ball export `extras.props.ballAt`
+(the ball's centre in metres from where the clip starts) and `extras.props.ballTime` (seconds), so
+the game can put the ball exactly there; clips that move the player report `extras.travel`.
+Loops are in place like `Run`, with `extras.props.speed` (m/s).
+
+| Clip | Loop | What it is |
+|---|---|---|
+| `SoccerIdle` | ✅ | ready on the balls of the feet, weight shifting, eyes up |
+| `SoccerJog`, `SoccerSprint` | ✅ | footballer's gaits (sprint leans further, longer stride) |
+| `SoccerDribble` | ✅ | jog with the ball close, head down; the right foot pushes it on every stride (`touchEvery`) |
+| `SoccerBackpedal` | ✅ | running backwards on the toes, leaning forward |
+| `SoccerShuffleLeft`, `SoccerShuffleRight` | ✅ | side-steps, low, feet never crossing |
+| `SoccerPass` | ❌ | step in beside the ball, inside of the foot, short swing |
+| `SoccerShot` | ❌ | laces through the ball, full backswing and high follow-through, landing on the kicking foot |
+| `SoccerChip` | ❌ | a stab under the ball, short follow-through, leaning back |
+| `SoccerCross` | ❌ | long lofted ball: leaning back, the leg wrapping across the body |
+| `SoccerVolley` | ❌ | ball at knee height, struck from the side, leaning away |
+| `SoccerHeader` | ❌ | arch back, snap the forehead through the ball |
+| `SoccerJumpHeader` | ❌ | two-footed leap, arched at the top, heading at the peak, elbows out |
+| `SoccerTrapFoot` | ❌ | the foot rises to a dropping ball and gives with it |
+| `SoccerTrapChest` | ❌ | lean back, arms wide, take it on the chest, let it drop with a turn |
+| `SoccerThrowIn` | ❌ | ball behind the head, step, arch and whip; both feet stay on the ground |
+| `SoccerTackle` | ❌ | lunging block with the inside of the foot |
+| `SoccerSlideTackle` | ❌ | two steps, drop onto the hip and slide, leg out along the ground, then get up |
+| `SoccerCelebrate` | ❌ | leap with both fists up, two fist pumps, arms out wide |
+| `GKReady` | ✅ | keeper's stance: wide, low, on the toes, hands up in front |
+| `GKDiveLeft`, `GKDiveRight` | ❌ | a step and a full-length dive, arms stretched; ends lying on the side |
+| `GKCatchHigh` | ❌ | hop, hands up in a W behind the ball, pull it into the chest |
+| `GKCatchLow` | ❌ | drop low, scoop the ball up the forearms into the chest |
+| `GKPunt` | ❌ | ball held out, step, drop it and volley it from the hands (`ballDropped` = when it's let go) |
+| `GKThrow` | ❌ | overarm throw: ball cocked back in the right hand, step, whip it over the top |
+

@@ -10,6 +10,7 @@
  */
 import { moodClips } from './moods';
 import { naturalJumps, naturalMoves } from './natural';
+import { soccerClips } from './soccer';
 import { cross, DEG, lerp, norm, qAxis, qChain, qFromTo, qMul, qRotate, qx, qy, qz, QI, Quat, V3 } from './math';
 import type { Skeleton } from './skeleton';
 
@@ -892,7 +893,7 @@ export function buildClips(sk: Skeleton, opts: ClipOptions = {}): Clip[] {
     },
   };
 
-  const extra = [crouch, crouchWalk, climbUp, climbDown, climbLeft, climbRight, ladderUp, ladderDown, swim, craft, bowShoot, crossbowShoot, rifleAim, rifleReady, zombieWalk, sprint, vault, climbOver, jumpForward, jumpRunning, jumpHurdle, ...naturalJumps({ sk, armTo, legLen }), ...naturalMoves({ sk, armTo, legLen }), slide, float, dive, swimUnderwater, rockUp, rockDown, rockLeft, rockRight, ...moodClips({ sk, arm, leg, setArms, setLegs, hang, legLen, thighLen, shinLen, walkT, chunky })];
+  const extra = [crouch, crouchWalk, climbUp, climbDown, climbLeft, climbRight, ladderUp, ladderDown, swim, craft, bowShoot, crossbowShoot, rifleAim, rifleReady, zombieWalk, sprint, vault, climbOver, jumpForward, jumpRunning, jumpHurdle, ...naturalJumps({ sk, armTo, legLen }), ...naturalMoves({ sk, armTo, legLen }), ...soccerClips({ sk, armTo, legLen }), slide, float, dive, swimUnderwater, rockUp, rockDown, rockLeft, rockRight, ...moodClips({ sk, arm, leg, setArms, setLegs, hang, legLen, thighLen, shinLen, walkT, chunky })];
 
   const tpose: Clip = {
     name: 'RestPose',
