@@ -20,6 +20,7 @@ import { corpseClips } from './corpses';
 import { survivalClips } from './survival';
 import { elbowRoom, handRoom, type TorsoProfile } from './torso';
 import { fightClips, type FistSpec } from './fight';
+import { rpgClips } from './rpg';
 
 const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 /** smoothed keyframes for numbers */
@@ -274,6 +275,18 @@ export function actionClips(sk: Skeleton, clips: Clip[], torso?: TorsoProfile): 
       }),
     );
   }
+
+  // ───────────────────────────────────────────────────────── RPG set (conversation, sword & shield, greatsword, magic, dodges)
+  out.push(
+    ...rpgClips({
+      sk,
+      legLen: d.hipY,
+      u,
+      chestHD: d.chestHD,
+      ankleX: sk.bones[sk.index.LeftFoot].world[0],
+      grips: (pose, list) => grips(pose, pose.rot, list, true),
+    }),
+  );
 
   // ───────────────────────────────────────────────────────── one-handed sword (right hand)
   interface Frame { t: number; at: V3; axis: V3; fingers: V3; yaw: number; lean: number; lunge: number }

@@ -80,7 +80,7 @@ describe('arm room (tool, fighting, everyday, boat and carrying clips keep the a
     const on = generateCharacter(rc);
     const off = generateCharacter({ ...rc, mesh: { ...rc.mesh, armRoom: false } });
     // (the fighting-game set was made with arm room on, like the other fighting clips)
-    for (const c of on.clips.filter((c) => !ALL.test(c.name) && !TWIST_CLIPS[c.name] && !/^(Upper_|Fight)/.test(c.name))) {
+    for (const c of on.clips.filter((c) => !ALL.test(c.name) && !TWIST_CLIPS[c.name] && !/^(Upper_|Fight|Rpg)/.test(c.name))) {
       const o = off.clips.find((x) => x.name === c.name)!;
       for (const t of [0, 0.37, 0.81]) expect(c.sample(t * c.duration), c.name).toEqual(o.sample(t * o.duration));
     }

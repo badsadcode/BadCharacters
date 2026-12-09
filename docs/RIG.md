@@ -448,3 +448,37 @@ Loops are in place like `Run`, with `extras.props.speed` (m/s).
 | `GKPunt` | ❌ | ball held out, step, drop it and volley it from the hands (`ballDropped` = when it's let go) |
 | `GKThrow` | ❌ | overarm throw: ball cocked back in the right hand, step, whip it over the top |
 
+## The RPG set
+
+In the **RPG** category, built on the natural toolkit. Weapons are held with the same convention as
+the other tool clips, so a sword, shield or greatsword attached to `Socket_RightHand_Tool` /
+`Socket_LeftHand_Tool` sits right: a blade (or a shield's handle) runs along the thumb (+Z of the
+tool), the fingers wrap along +Y. Sword in the right hand, shield on the left arm, left foot leading.
+Strikes export `extras.props.hitTime` (or `hitTimes`), blocks `impactTime`, spells `castTime`.
+
+| Clip | Loop | What it is |
+|---|---|---|
+| `RpgTalk` | ✅ | everyday talking: palms open on the points, small nods, weight shifting |
+| `RpgTalkAnimated` | ✅ | telling a story: both hands busy, a "this big!", a point, leaning in |
+| `RpgArgue` | ✅ | leaning in, chopping the air, fist into palm, a shake of the head |
+| `RpgListen` | ✅ | hands loosely together in front, attentive nods |
+| `RpgNodYes`, `RpgShakeNo` | ❌ | a clear nod / head shake |
+| `RpgBow` | ❌ | a courteous bow, hand to the chest |
+| `RpgThink` | ✅ | hand on the chin, arm across |
+| `RpgLaugh` | ❌ | head back, shoulders bouncing, bending over, hand to the belly |
+| `RpgThreaten` | ❌ | step in, fist raised and shaken, back off |
+| `RpgSwordReady` | ✅ | sword-and-shield guard |
+| `RpgSwordSlash`, `RpgSwordBackslash` | ❌ | forehand / backhand cuts: step in, hips turning into the cut |
+| `RpgSwordOverhead` | ❌ | blade up and back, step in, straight down |
+| `RpgSwordThrust` | ❌ | point down to the target, lunge, extend |
+| `RpgShieldBlock` | ❌ | shield up, brace, rocked back by the hit, lower |
+| `RpgShieldBash` | ❌ | step in behind the shield and drive it out |
+| `RpgSwordCombo` | ❌ | slash, backslash, thrust, stepping forward (`extras.travel`) |
+| `RpgGreatswordReady` | ✅ | two-handed guard (right hand on top of the grip) |
+| `RpgGreatswordOverhead`, `RpgGreatswordSweep`, `RpgGreatswordRising` | ❌ | a heavy chop, a full horizontal sweep with the feet pivoting, a rising slash from low |
+| `RpgCastBolt` | ❌ | gather the hand back, thrust it out palm first |
+| `RpgCastArea` | ❌ | both hands rise overhead, then slam down to the ground |
+| `RpgChannel` | ✅ | both hands forward, holding a spell |
+| `RpgHeal` | ❌ | hands raised to the sky, then to the chest |
+| `RpgDodgeBack`, `RpgDodgeLeft`, `RpgDodgeRight` | ❌ | quick hops out of the way, landing ready (`extras.travel`) |
+
