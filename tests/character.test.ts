@@ -146,6 +146,7 @@ describe('animation', () => {
       'Crawl', 'CrawlProne', 'ProneIdle', 'CarryBagIdle', 'CarryBagWalk', 'CarryDuffleIdle', 'CarryDuffleWalk', 'CarryBoxIdle', 'CarryBoxWalk', 'OpenDoor', 'CloseDoor',
       'PunchLeftHigh', 'PunchLeftMid', 'PunchLeftLow', 'PunchRightHigh', 'PunchRightMid', 'PunchRightLow',
       'KickLeftHigh', 'KickLeftMid', 'KickLeftLow', 'KickRightHigh', 'KickRightMid', 'KickRightLow',
+      'FightStance', 'FightJab', 'FightCross', 'FightHook', 'FightUppercut', 'FightFrontKick', 'FightRoundhouse',
       'SwordSlash', 'SwordOverhead', 'SwordThrust', 'StaffThrust', 'StaffSwing', 'StaffOverhead', 'AxeChop', 'ShovelDig',
       'Saw', 'Hammer', 'Weld', 'FishCast', 'FishIdle', 'FishReel',
       'RideIdle', 'RideWalk', 'RideTrot', 'RideGallop', 'DriveCar', 'DriveCart', 'PushCart',

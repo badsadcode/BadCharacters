@@ -171,6 +171,13 @@ no shape keys and are never split into separate clothes.
 | `CloseDoor` | ❌ | `OpenDoor` backwards: reach the open door's handle, pull it shut, let go |
 | `PunchLeft/Right` + `High/Mid/Low` | ❌ | from a guard, a straight punch to head / chest / belly height on the centre line, torso twisting into it; low punches dip the knees |
 | `KickLeft/Right` + `High/Mid/Low` | ❌ | front kick: chamber, snap out, re-chamber; leaning back more for higher kicks |
+| `FightStance` | ✅ | **fighting-game set**: orthodox guard (left foot and fist lead, body turned ~30°), bouncing on the balls of the feet with a little weave. Every Fight clip starts and ends on its first frame, so they chain |
+| `FightJab` | ❌ | lead straight with a half step in, the rear heel pushing |
+| `FightCross` | ❌ | rear straight: rear heel turns out, hips drive square, weight onto the front leg |
+| `FightHook` | ❌ | lead hook: load, then hips and lead foot whip round together, elbow up, fist in from the side |
+| `FightUppercut` | ❌ | rear uppercut: dip and turn onto the rear hip, drive up through the legs, fist rising palm-up |
+| `FightFrontKick` | ❌ | rear-leg push kick to the belly: knee up, hips square, ball of the foot out, leaning back; re-chamber and set down |
+| `FightRoundhouse` | ❌ | rear-leg roundhouse to the ribs: step out, lead foot pivots until its heel faces the target, hips turn over, leg swings round flat and snaps back; rear arm swings down against it. `extras.props.targetZ` / `targetY` = where the strikes land (m) |
 | `SwordSlash`, `SwordOverhead`, `SwordThrust` | ❌ | one-handed sword in the right hand (tool socket), lunging; the free hand out for balance |
 | `StaffThrust`, `StaffSwing`, `StaffOverhead` | ❌ | two hands on a staff (right near the middle, left toward the front end) |
 | `AxeChop` | ✅ | two-handed, wind up over the right shoulder, chop into a tree at hip height front-left |

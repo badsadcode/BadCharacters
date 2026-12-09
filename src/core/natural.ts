@@ -12,7 +12,12 @@
 import type { Clip, Pose } from './anim';
 import { worldPose } from './anim';
 import { solveLeg } from './ik';
-import { DEG, qChain, qMul, qRotate, qx, qy, qz, Quat, V3 } from './math';
+import { DEG, qChain, qMul, qNorm, qRotate, qx, qy, qz, QI, Quat, V3 } from './math';
+
+const nlerp = (a: Quat, b: Quat, w: number): Quat => {
+  const sgn = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -1 : 1;
+  return qNorm([a[0] + (sgn * b[0] - a[0]) * w, a[1] + (sgn * b[1] - a[1]) * w, a[2] + (sgn * b[2] - a[2]) * w, a[3] + (sgn * b[3] - a[3]) * w]);
+};
 import type { Skeleton } from './skeleton';
 
 /** keys: [[t, value], ...] sorted by t */
@@ -68,6 +73,12 @@ export interface FootKeys {
   lift?: Track;
   /** 1 while the foot carries weight on the floor (only used when the hips find their own height) */
   plant?: Track;
+  /** turn of the foot about the vertical, pivoting on its ball (deg, + toes toward the character's left) */
+  yaw?: Track;
+  /** turn of the knee's direction about the vertical, away from the pelvis's forward (deg; kicks) */
+  kneeYaw?: Track;
+  /** 0..1: the foot points along the shin (toes extended, as in a kick) instead of its own pitch */
+  point?: Track;
 }
 
 export interface BodyKeys {
@@ -85,8 +96,8 @@ export interface BodyKeys {
   headRoll?: Track;
   spineRoll?: Track;
   spineYaw?: Track;
-  /** each arm: a direction in the body's frame (x outward, y up, z forward) and elbow bend */
-  arms: { L: ArmKeys; R: ArmKeys };
+  /** each arm: a direction in the body's frame (x outward, y up, z forward) and elbow bend (or left to `post`) */
+  arms?: { L: ArmKeys; R: ArmKeys };
   /**
    * the hips find their own height: as high as the planted feet let them (minus this knee bend,
    * in metres), and never higher than hy if it's given. This is what makes a walk rise over the
@@ -103,7 +114,7 @@ export interface ArmKeys {
 
 export interface NaturalCtx {
   sk: Skeleton;
-  armTo: (s: number, D: V3, elbow: number, twist?: number) => [Quat, Quat];
+  armTo?: (s: number, D: V3, elbow: number, twist?: number) => [Quat, Quat];
   legLen: number;
 }
 
@@ -124,7 +135,7 @@ function periodic(k: Keys, T: number): (t: number) => number {
  * a clip from body and per-foot timelines: the body is posed, then each leg is solved so its foot
  * is where its timeline says — on the floor, rolled over its ball or heel, or in the air.
  */
-export function footClip(ctx: NaturalCtx, name: string, duration: number, body: BodyKeys, feet: { L: FootKeys; R: FootKeys }, extra: Partial<Clip> = {}): Clip {
+export function footClip(ctx: NaturalCtx, name: string, duration: number, body: BodyKeys, feet: { L: FootKeys; R: FootKeys }, extra: Partial<Clip> = {}, post?: (pose: Pose, t: number) => void): Clip {
   const { sk, armTo } = ctx;
   const loop = !!extra.loop;
   const rest = worldPose(sk, { rot: {}, hips: [0, 0, 0] });
@@ -163,6 +174,7 @@ export function footClip(ctx: NaturalCtx, name: string, duration: number, body: 
     rot.Chest = qChain(qy(v(body.spineYaw, t) * 0.4 * DEG), qx((body.chest ? v(body.chest, t) : sp * 0.4) * DEG), qz(v(body.spineRoll, t) * 0.4 * DEG));
     rot.Head = qChain(qy(v(body.headYaw, t) * DEG), qx(v(body.head, t) * DEG), qz(v(body.headRoll, t) * DEG));
     for (const [s, sgn] of [['L', 1], ['R', -1]] as const) {
+      if (!body.arms || !armTo) break;
       const a = body.arms[s];
       const [u, l] = armTo(sgn, [sgn * v(a.x, t), v(a.y, t), v(a.z, t)], v(a.elbow, t));
       const S = s === 'L' ? 'Left' : 'Right';
@@ -177,9 +189,17 @@ export function footClip(ctx: NaturalCtx, name: string, duration: number, body: 
     const p = v(f.pitch, t);
     const off: V3 = [L.side * v(f.x, t), 0, v(f.z, t)];
     const pivot = p >= 0 ? L.ball : L.heel;
-    const q = qx(p * DEG);
+    // turning pivots on the ball of the foot; rolling on the ball or the heel
+    const yaw = v(f.yaw, t);
+    const q = yaw ? qMul(qy(yaw * DEG), qx(p * DEG)) : qx(p * DEG);
     const r = qRotate(q, [L.ankle[0] - pivot[0], L.ankle[1] - pivot[1], L.ankle[2] - pivot[2]]);
-    const target: V3 = [pivot[0] + r[0] + off[0], pivot[1] + r[1] + v(f.lift, t), pivot[2] + r[2] + off[2]];
+    let base = pivot;
+    if (yaw && p < 0) {
+      // on the heel: the turn still pivots about the ball's spot (where the foot was)
+      const b = qRotate(qy(yaw * DEG), [pivot[0] - L.ball[0], 0, pivot[2] - L.ball[2]]);
+      base = [L.ball[0] + b[0], pivot[1], L.ball[2] + b[2]];
+    }
+    const target: V3 = [base[0] + r[0] + off[0], base[1] + r[1] + v(f.lift, t), base[2] + r[2] + off[2]];
     return { p, q, target };
   };
 
@@ -256,7 +276,7 @@ export function footClip(ctx: NaturalCtx, name: string, duration: number, body: 
         const fw = qMul(q, L.footRot);
         let aim: V3 = [...target];
         for (let it = 0; it < 4; it++) {
-          solveLeg(sk, pose, L.side, aim, fw, rot);
+          solveLeg(sk, pose, L.side, aim, fw, rot, v(f.kneeYaw, t));
           const got = worldPose(sk, pose).pos[sk.index[`${L.S}Foot`]];
           const e: V3 = [target[0] - got[0], target[1] - got[1], target[2] - got[2]];
           if (Math.hypot(e[0], e[1], e[2]) < 2e-4) break;
@@ -266,7 +286,14 @@ export function footClip(ctx: NaturalCtx, name: string, duration: number, body: 
         const up = target[1] - ground;
         const c = Math.max(0, Math.min(1, 1 - up / (0.08 * ctx.legLen)));
         if (p > 0) rot[`${L.S}Toes`] = qx(-p * c * DEG);
+        // a kicking foot points along the shin
+        const pt = Math.max(0, Math.min(1, v(f.point, t)));
+        if (pt > 0) {
+          rot[`${L.S}Foot`] = nlerp(rot[`${L.S}Foot`], qx(55 * DEG), pt);
+          rot[`${L.S}Toes`] = nlerp(rot[`${L.S}Toes`] ?? QI, qx(20 * DEG), pt);
+        }
       }
+      post?.(pose, t);
       return pose;
     },
   };

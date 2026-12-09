@@ -19,6 +19,7 @@ import { ledgeClips } from './ledge';
 import { corpseClips } from './corpses';
 import { survivalClips } from './survival';
 import { elbowRoom, handRoom, type TorsoProfile } from './torso';
+import { fightClips, type FistSpec } from './fight';
 
 const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 /** smoothed keyframes for numbers */
@@ -234,6 +235,44 @@ export function actionClips(sk: Skeleton, clips: Clip[], torso?: TorsoProfile): 
         },
       });
     }
+  }
+
+  // ───────────────────────────────────────────────────────── fighting-game set
+  {
+    /** a tight guard: fists either side of the chin, in the upper-chest frame */
+    const tight = (s: number): Grip => ({ side: s as 1 | -1, at: [s * 0.085 * u, 0.27 * u, d.chestHD + 0.13 * u], axis: [-s * 0.3, 0.9, 0.2], fingers: [-s * 0.2, -0.3, 1] });
+    const lerp3 = (a: V3, b: V3, e: number): V3 => [lerp(a[0], b[0], e), lerp(a[1], b[1], e), lerp(a[2], b[2], e)];
+    const fists = (pose: Pose, Lf: FistSpec, Rf: FistSpec) => {
+      const wp = worldPose(sk, pose);
+      const ucP = wp.pos[sk.index.UpperChest];
+      const ucR = wp.rot[sk.index.UpperChest];
+      const list: Grip[] = ([[1, Lf], [-1, Rf]] as const).map(([s, f]) => {
+        const g0 = tight(s);
+        const e = f.e;
+        const from = add(ucP, qRotate(ucR, g0.at));
+        // palm down for straights and hooks; palm toward the face for an uppercut
+        const axS: V3 = f.palm === 'up' ? [s * 0.9, 0.2, -0.2] : [-s, 0.1, 0.1];
+        const fiS: V3 = f.palm === 'up' ? [0, 0.5, -1] : [0, -0.6, 1];
+        return {
+          side: s,
+          world: true,
+          at: lerp3(from, f.at, e),
+          axis: lerp3(qRotate(ucR, g0.axis), axS, e),
+          fingers: lerp3(qRotate(ucR, g0.fingers), fiS, e),
+          ...(f.elbow && e > 0 ? { elbow: lerp3([0.45, -1, -0.25], f.elbow, e) } : {}),
+        };
+      });
+      grips(pose, pose.rot, list, true);
+    };
+    const ankle = sk.bones[sk.index.LeftFoot].world;
+    out.push(
+      ...fightClips({
+        sk,
+        legLen: d.hipY,
+        fists,
+        dims: { chinY: d.chinY, chestY: worldPose(sk, { rot: {}, hips: [0, 0, 0] }).pos[sk.index.UpperChest][1], hipY: d.hipY, reach: armReach, ankleX: ankle[0] },
+      }),
+    );
   }
 
   // ───────────────────────────────────────────────────────── one-handed sword (right hand)

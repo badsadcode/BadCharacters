@@ -9,7 +9,8 @@ import type { Skeleton } from './skeleton';
 
 const inv = (q: Quat): Quat => [-q[0], -q[1], -q[2], q[3]];
 
-export function solveLeg(sk: Skeleton, pose: Pose, side: 1 | -1, ankle: V3, footWorld: Quat, rot: Record<string, Quat>) {
+/** `poleYaw` (degrees) turns the knee's direction about the vertical, away from the pelvis's forward (kicks) */
+export function solveLeg(sk: Skeleton, pose: Pose, side: 1 | -1, ankle: V3, footWorld: Quat, rot: Record<string, Quat>, poleYaw = 0) {
   const S = side > 0 ? 'Left' : 'Right';
   const B = (n: string) => sk.bones[sk.index[n]];
   const wp = worldPose(sk, { ...pose, rot });
@@ -22,7 +23,12 @@ export function solveLeg(sk: Skeleton, pose: Pose, side: 1 | -1, ankle: V3, foot
   const dist = Math.min(l1 + l2 - 1e-4, Math.max(Math.abs(l1 - l2) + 1e-4, len(toT)));
   const ax = norm(toT);
   // knees point forward (the pelvis's forward)
-  const fwd = norm(qRotateZ(parentRot));
+  let fwd = norm(qRotateZ(parentRot));
+  if (poleYaw) {
+    const c = Math.cos((poleYaw * Math.PI) / 180);
+    const sn = Math.sin((poleYaw * Math.PI) / 180);
+    fwd = [c * fwd[0] + sn * fwd[2], fwd[1], -sn * fwd[0] + c * fwd[2]];
+  }
   const pole = norm(sub(fwd, scale(ax, dot(fwd, ax))));
   const a = (l1 * l1 - l2 * l2 + dist * dist) / (2 * dist);
   const h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
@@ -76,7 +82,7 @@ export function plantFeet(sk: Skeleton, clip: Clip): Clip {
  * the feet on purpose (walks, runs, kicks, climbs, falls) are left exactly as they are.
  */
 /** clips whose feet move, swing or leave the ground on purpose, however little */
-const MOVING_FEET = /^(SurrenderKneel$|Prone|Death|Hit|GetUp|Ledge|Fall|DropDown|Turn|Corpse|Crawl|Swim|Float|Dive|Ride|Climb|RockClimb|Ladder|Vault|Slide|Jump|Punch|Kick|Sword|Staff|Sleep|Walk|Run|Sprint|Strafe|CrouchWalk|CrouchStrafe|Zombie|EnterCar|ExitCar|WallHug(Front|Back)(Left|Right)|Rifle(ReadyWalk|Run|Sprint|Crawl|CrouchWalk)|Pistol(ReadyWalk|Run|Sprint|CrouchWalk)|CarryBagWalk|CarryDuffleWalk|CarryBoxWalk|CarryLanternWalk|HandsInPocketsWalk|PushCart)/;
+const MOVING_FEET = /^(SurrenderKneel$|Fight|Prone|Death|Hit|GetUp|Ledge|Fall|DropDown|Turn|Corpse|Crawl|Swim|Float|Dive|Ride|Climb|RockClimb|Ladder|Vault|Slide|Jump|Punch|Kick|Sword|Staff|Sleep|Walk|Run|Sprint|Strafe|CrouchWalk|CrouchStrafe|Zombie|EnterCar|ExitCar|WallHug(Front|Back)(Left|Right)|Rifle(ReadyWalk|Run|Sprint|Crawl|CrouchWalk)|Pistol(ReadyWalk|Run|Sprint|CrouchWalk)|CarryBagWalk|CarryDuffleWalk|CarryBoxWalk|CarryLanternWalk|HandsInPocketsWalk|PushCart)/;
 
 export function plantStationaryFeet(sk: Skeleton, clips: Clip[]): Clip[] {
   const slack = 0.1 * sk.dims.H;
